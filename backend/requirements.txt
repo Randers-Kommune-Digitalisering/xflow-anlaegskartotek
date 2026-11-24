@@ -6,3 +6,7 @@ requests
 openpyxl
 rk-digi==2.2.0
 py-healthcheck
+Flask-SQLAlchemy
+psycopg[binary]
+python-dotenv
+Flask-CORS

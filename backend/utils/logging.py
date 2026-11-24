@@ -8,7 +8,7 @@ import re
 from werkzeug import serving
 from prometheus_client import Gauge, Counter, Summary
 
-from utils.config import DEBUG
+from backend.config import DEBUG
 
 # Prometheus metricts
 
