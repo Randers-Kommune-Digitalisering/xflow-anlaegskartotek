@@ -1,4 +1,3 @@
-
 """
 Main entry point for the Flask application.
 """
@@ -13,7 +12,7 @@ from flask import (
 from prometheus_client import generate_latest
 from rkdigi import DatabaseManager
 
-from app.models import Base
+from model import Base
 from utils.config import get_config_class_path
 from utils.logging import (
     count_error,
@@ -25,13 +24,7 @@ from utils.logging import (
 def create_app(
     config_object: str = "utils.config.DevConfig",
 ) -> Flask:
-    """
-    Create and configure the Flask application.
-
-    :param config_object: The configuration object to use.
-    :return: The Flask application instance.
-    :raises Exception: Re-raises any startup error after counting it.
-    """
+    """Create and configure the Flask application."""
 
     app = Flask(__name__)
     app.config.from_object(config_object)
@@ -59,26 +52,14 @@ def create_app(
         count_error(error)
         raise
 
-    # Register exception handler.
-    got_request_exception.connect(
-        _on_request_exception,
-        app,
-        weak=False,
-    )
+    got_request_exception.connect(_on_request_exception, app)
 
     # Register API blueprints.
-    # from app.routes.api_endpoints import api
+    # from api_endpoints import api
     # app.register_blueprint(api)
 
     @app.after_request
     def count_server_errors(response: Response) -> Response:
-        """
-        Count server-side (5xx) HTTP responses.
-
-        :param response: The outgoing Flask response object.
-        :return: The unmodified response.
-        """
-
         if 500 <= response.status_code <= 599:
             http_error_counter.labels(
                 endpoint=request.path,
@@ -89,12 +70,6 @@ def create_app(
 
     @app.get("/metrics")
     def metrics() -> Response:
-        """
-        Expose Prometheus metrics.
-
-        :return: Prometheus metrics in text format.
-        """
-
         return Response(
             generate_latest(),
             mimetype="text/plain; version=0.0.4; charset=utf-8",
@@ -102,12 +77,6 @@ def create_app(
 
     @app.get("/healthz")
     def healthz() -> tuple[dict, int]:
-        """
-        Check whether the application is running.
-
-        :return: A JSON response indicating application status.
-        """
-
         return jsonify({"status": "ok"}), 200
 
     return app
@@ -118,18 +87,9 @@ def _on_request_exception(
     exception: Exception,
     **extra: object,
 ) -> None:
-    """
-    Count unhandled exceptions raised during request handling.
-
-    :param sender: The Flask application that sent the exception.
-    :param exception: The unhandled exception.
-    :param **extra: Additional signal arguments (unused).
-    """
-
     count_error(exception)
 
 
-# WSGI entrypoint
 app = create_app(config_object=get_config_class_path())
 
 

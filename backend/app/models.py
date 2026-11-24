@@ -38,24 +38,18 @@ def _new_uuid() -> str:
 # ============================================================
 
 class RoundStatus(str, enum.Enum):
-    """Workflow state of an annual maintenance round."""
-
     DRAFT = "draft"
     ACTIVE = "active"
     COMPLETED = "completed"
 
 
 class HandlingMethod(str, enum.Enum):
-    """Method used to handle a department."""
-
     XFLOW = "xflow"
     MEETING = "meeting"
     MANUAL = "manual"
 
 
-class RoundDepartmentStatus(str, enum.Enum):
-    """Progress of a department in an annual round."""
-
+class RoundCostCenterStatus(str, enum.Enum):
     PENDING = "pending"
     SENT = "sent"
     ANSWERED = "answered"
@@ -64,32 +58,24 @@ class RoundDepartmentStatus(str, enum.Enum):
 
 
 class ImportStatus(str, enum.Enum):
-    """Status of an Excel import."""
-
     PENDING = "pending"
     COMPLETED = "completed"
     FAILED = "failed"
 
 
 class SubmissionSource(str, enum.Enum):
-    """Origin of a department submission."""
-
     XFLOW = "xflow"
     MEETING = "meeting"
     MANUAL = "manual"
 
 
 class SubmissionStatus(str, enum.Enum):
-    """Processing status of a submission."""
-
     RECEIVED = "received"
     UNDER_REVIEW = "under_review"
     PROCESSED = "processed"
 
 
 class ChangeType(str, enum.Enum):
-    """Type of reported asset change."""
-
     ACQUISITION = "acquisition"
     DISPOSAL = "disposal"
     IMPROVEMENT = "improvement"
@@ -98,23 +84,18 @@ class ChangeType(str, enum.Enum):
 
 
 class ApprovalStatus(str, enum.Enum):
-    """Approval status of an individual reported change."""
-
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"
 
-class EmailType(str, enum.Enum):
-    """Purpose of an outgoing email."""
 
+class EmailType(str, enum.Enum):
     INVITATION = "invitation"
     REMINDER = "reminder"
     OTHER = "other"
 
 
 class EmailStatus(str, enum.Enum):
-    """Delivery status of an outgoing email."""
-
     CREATED = "created"
     SENT = "sent"
     FAILED = "failed"
@@ -140,69 +121,48 @@ def _enum_type(enum_class, name: str, length: int = 32):
 
 RoundStatusType = _enum_type(RoundStatus, "round_status")
 HandlingMethodType = _enum_type(
-    HandlingMethod, "handling_method",
+    HandlingMethod, "handling_method"
 )
-RoundDepartmentStatusType = _enum_type(
-    RoundDepartmentStatus, "round_department_status",
+RoundCostCenterStatusType = _enum_type(
+    RoundCostCenterStatus, "round_cost_center_status"
 )
 ImportStatusType = _enum_type(
-    ImportStatus, "import_status",
+    ImportStatus, "import_status"
 )
 SubmissionSourceType = _enum_type(
-    SubmissionSource, "submission_source",
+    SubmissionSource, "submission_source"
 )
 SubmissionStatusType = _enum_type(
-    SubmissionStatus, "submission_status",
+    SubmissionStatus, "submission_status"
 )
 ChangeTypeType = _enum_type(ChangeType, "change_type")
 ApprovalStatusType = _enum_type(
-    ApprovalStatus, "approval_status",
+    ApprovalStatus, "approval_status"
 )
 EmailTypeType = _enum_type(EmailType, "email_type")
 EmailStatusType = _enum_type(EmailStatus, "email_status")
 
 
 # ============================================================
-# 1. DEPARTMENT <-> CONTACT PERSON
+# 1. COST CENTER <-> EMAIL
 # ============================================================
 
-department_contact = Table(
-    "department_contact",
-    Base.metadata,
+class CostCenter(Base):
+    """Cost centers identified by a unique cost center number."""
 
-    Column(
-        "department_id",
-        Integer,
-        ForeignKey("department.id", ondelete="CASCADE"),
-        primary_key=True,
-    ),
-
-    Column(
-        "contact_person_id",
-        Integer,
-        ForeignKey("contact_person.id", ondelete="CASCADE"),
-        primary_key=True,
-    ),
-)
-
-
-# ============================================================
-# 2. DEPARTMENT
-# ============================================================
-
-class Department(Base):
-    """Municipal departments identified by profit center."""
-
-    __tablename__ = "department"
+    __tablename__ = "cost_center"
 
     id = Column(Integer, primary_key=True)
 
-    name = Column(String(200), nullable=False, unique=True)
-
-    profit_center_number = Column(
+    cost_center_number = Column(
         String(50),
+        nullable=False,
         unique=True,
-        nullable=True,
+    )
+
+    profit_center_text = Column(
+        String(200),
+        nullable=False,
     )
 
     is_active = Column(
@@ -218,39 +178,45 @@ class Department(Base):
         server_default=func.now(),
     )
 
-    contact_persons = relationship(
-        "ContactPerson",
-        secondary=department_contact,
-        back_populates="departments",
+    emails = relationship(
+        "CostCenterEmail",
+        back_populates="cost_center",
+        cascade="all, delete-orphan",
     )
 
-    round_departments = relationship(
-        "RoundDepartment",
-        back_populates="department",
+    round_cost_centers = relationship(
+        "RoundCostCenter",
+        back_populates="cost_center",
     )
 
     imported_assets = relationship(
         "ImportedAsset",
-        back_populates="department",
+        back_populates="cost_center",
     )
 
 
-# ============================================================
-# 3. CONTACT PERSON
-# ============================================================
+class CostCenterEmail(Base):
+    """Email addresses associated with a cost center."""
 
-class ContactPerson(Base):
-    """Contact persons associated with departments."""
-
-    __tablename__ = "contact_person"
+    __tablename__ = "cost_center_email"
 
     id = Column(Integer, primary_key=True)
 
-    name = Column(String(200), nullable=False)
+    cost_center_id = Column(
+        Integer,
+        ForeignKey("cost_center.id", ondelete="CASCADE"),
+        nullable=False,
+    )
 
-    email = Column(String(255), nullable=False)
+    name = Column(
+        String(150),
+        nullable=False,
+    )
 
-    phone = Column(String(50))
+    email = Column(
+        String(255),
+        nullable=False,
+    )
 
     is_active = Column(
         Boolean,
@@ -265,15 +231,22 @@ class ContactPerson(Base):
         server_default=func.now(),
     )
 
-    departments = relationship(
-        "Department",
-        secondary=department_contact,
-        back_populates="contact_persons",
+    cost_center = relationship(
+        "CostCenter",
+        back_populates="emails",
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "cost_center_id",
+            "email",
+            name="uq_cost_center_email",
+        ),
     )
 
 
 # ============================================================
-# 4. ANNUAL ROUND
+# 2. ANNUAL ROUND
 # ============================================================
 
 class AnnualRound(Base):
@@ -307,8 +280,8 @@ class AnnualRound(Base):
         server_default=func.now(),
     )
 
-    round_departments = relationship(
-        "RoundDepartment",
+    round_cost_centers = relationship(
+        "RoundCostCenter",
         back_populates="annual_round",
         cascade="all, delete-orphan",
     )
@@ -322,19 +295,19 @@ class AnnualRound(Base):
 
 
 # ============================================================
-# 5. ROUND DEPARTMENT
+# 3. ROUND COST CENTER
 # ============================================================
 
-class RoundDepartment(Base):
-    """A department's participation in an annual round."""
+class RoundCostCenter(Base):
+    """A cost center's participation in an annual round."""
 
-    __tablename__ = "round_department"
+    __tablename__ = "round_cost_center"
 
     __table_args__ = (
         UniqueConstraint(
             "annual_round_id",
-            "department_id",
-            name="uq_round_department",
+            "cost_center_id",
+            name="uq_round_cost_center",
         ),
     )
 
@@ -346,9 +319,9 @@ class RoundDepartment(Base):
         nullable=False,
     )
 
-    department_id = Column(
+    cost_center_id = Column(
         Integer,
-        ForeignKey("department.id"),
+        ForeignKey("cost_center.id"),
         nullable=False,
     )
 
@@ -359,9 +332,9 @@ class RoundDepartment(Base):
     )
 
     status = Column(
-        RoundDepartmentStatusType,
+        RoundCostCenterStatusType,
         nullable=False,
-        default=RoundDepartmentStatus.PENDING,
+        default=RoundCostCenterStatus.PENDING,
     )
 
     deadline = Column(Date)
@@ -372,32 +345,32 @@ class RoundDepartment(Base):
 
     annual_round = relationship(
         "AnnualRound",
-        back_populates="round_departments",
+        back_populates="round_cost_centers",
     )
 
-    department = relationship(
-        "Department",
-        back_populates="round_departments",
+    cost_center = relationship(
+        "CostCenter",
+        back_populates="round_cost_centers",
     )
 
     submissions = relationship(
         "Submission",
-        back_populates="round_department",
+        back_populates="round_cost_center",
         cascade="all, delete-orphan",
     )
 
     email_logs = relationship(
         "EmailLog",
-        back_populates="round_department",
+        back_populates="round_cost_center",
     )
 
 
 # ============================================================
-# 6. ASSET IMPORT
+# 4. ASSET IMPORT
 # ============================================================
 
 class AssetImport(Base):
-    """Tracks an Excel import from KMD Opus."""
+    """Tracks the single Excel import from KMD Opus per round."""
 
     __tablename__ = "asset_import"
 
@@ -445,9 +418,9 @@ class AssetImport(Base):
         cascade="all, delete-orphan",
     )
 
-    
+
 # ============================================================
-# 7. IMPORTED ASSET
+# 5. IMPORTED ASSET
 # ============================================================
 
 class ImportedAsset(Base):
@@ -462,8 +435,8 @@ class ImportedAsset(Base):
             name="uq_import_asset_number",
         ),
         Index(
-            "ix_imported_asset_department",
-            "department_id",
+            "ix_imported_asset_cost_center",
+            "cost_center_id",
         ),
     )
 
@@ -475,9 +448,9 @@ class ImportedAsset(Base):
         nullable=False,
     )
 
-    department_id = Column(
+    cost_center_id = Column(
         Integer,
-        ForeignKey("department.id"),
+        ForeignKey("cost_center.id"),
         nullable=True,
     )
 
@@ -497,7 +470,7 @@ class ImportedAsset(Base):
 
     source_contact_name = Column(String(200))
 
-    acquisition_year = Column(Integer)
+    acquisition_date = Column(Date)
 
     source_row = Column(Integer)
 
@@ -506,14 +479,14 @@ class ImportedAsset(Base):
         back_populates="assets",
     )
 
-    department = relationship(
-        "Department",
+    cost_center = relationship(
+        "CostCenter",
         back_populates="imported_assets",
     )
 
 
 # ============================================================
-# 8. SUBMISSION
+# 6. SUBMISSION
 # ============================================================
 
 class Submission(Base):
@@ -530,9 +503,9 @@ class Submission(Base):
         default=_new_uuid,
     )
 
-    round_department_id = Column(
+    round_cost_center_id = Column(
         Integer,
-        ForeignKey("round_department.id", ondelete="CASCADE"),
+        ForeignKey("round_cost_center.id", ondelete="CASCADE"),
         nullable=False,
     )
 
@@ -561,8 +534,8 @@ class Submission(Base):
 
     notes = Column(Text)
 
-    round_department = relationship(
-        "RoundDepartment",
+    round_cost_center = relationship(
+        "RoundCostCenter",
         back_populates="submissions",
     )
 
@@ -572,9 +545,8 @@ class Submission(Base):
         cascade="all, delete-orphan",
     )
 
-
 # ============================================================
-# 9. REPORTED CHANGE
+# 7. REPORTED CHANGE
 # ============================================================
 
 class ReportedChange(Base):
@@ -623,7 +595,7 @@ class ReportedChange(Base):
 
     amount = Column(Numeric(14, 2))
 
-    acquisition_year = Column(Integer)
+    acquisition_date = Column(Date)
 
     notes = Column(Text)
 
@@ -658,8 +630,9 @@ class ReportedChange(Base):
         order_by="ChangeReview.created_at",
     )
 
+
 # ============================================================
-# 10. CHANGE REVIEW
+# 8. CHANGE REVIEW
 # ============================================================
 
 class ChangeReview(Base):
@@ -705,7 +678,7 @@ class ChangeReview(Base):
 
 
 # ============================================================
-# 11. EMAIL LOG
+# 9. EMAIL LOG
 # ============================================================
 
 class EmailLog(Base):
@@ -715,9 +688,9 @@ class EmailLog(Base):
 
     id = Column(Integer, primary_key=True)
 
-    round_department_id = Column(
+    round_cost_center_id = Column(
         Integer,
-        ForeignKey("round_department.id"),
+        ForeignKey("round_cost_center.id"),
         nullable=True,
     )
 
@@ -746,7 +719,7 @@ class EmailLog(Base):
         server_default=func.now(),
     )
 
-    round_department = relationship(
-        "RoundDepartment",
+    round_cost_center = relationship(
+        "RoundCostCenter",
         back_populates="email_logs",
     )
