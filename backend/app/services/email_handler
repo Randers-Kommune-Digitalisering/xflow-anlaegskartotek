@@ -1,7 +1,7 @@
 import os
 
 from rkdigi.email_handling import EmailSender
-from backend.config import RECIPIENTS, SMTP_SERVER, SMTP_SENDER
+from utils.config import RECIPIENTS, SMTP_SERVER, SMTP_SENDER
 
 
 def send_report_email(attachments: list[tuple[str, bytes]]) -> None:
