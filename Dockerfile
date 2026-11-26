@@ -26,6 +26,9 @@ RUN pip install --upgrade pip setuptools wheel && \
 
 COPY . $HOME
 
+# Set Python import path
+ENV PYTHONPATH=/app/backend
+
 # Open port
 EXPOSE $PORT
 
@@ -33,4 +36,4 @@ EXPOSE $PORT
 USER $USER_ID
 
 # Run via gunicorn (production WSGI server)
-CMD ["sh", "-c", "gunicorn --config gunicorn.conf.py --chdir src --bind 0.0.0.0:${PORT:-8080} main:app"]
+CMD ["sh", "-c", "gunicorn --config gunicorn.conf.py --chdir backend main:app --bind 0.0.0.0:${PORT:-8080} main:app"]

@@ -12,7 +12,7 @@ from flask import (
 from prometheus_client import generate_latest
 from rkdigi import DatabaseManager
 
-from model import Base
+from app.models import Base
 from utils.config import get_config_class_path
 from utils.logging import (
     count_error,
@@ -25,7 +25,6 @@ def create_app(
     config_object: str = "utils.config.DevConfig",
 ) -> Flask:
     """Create and configure the Flask application."""
-
     app = Flask(__name__)
     app.config.from_object(config_object)
 

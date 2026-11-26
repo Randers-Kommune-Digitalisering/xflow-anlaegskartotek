@@ -5,6 +5,7 @@ import enum
 import uuid
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Column,
     Date,
@@ -34,18 +35,44 @@ def _new_uuid() -> str:
 # ============================================================
 
 class RoundStatus(str, enum.Enum):
+    """Status of an annual maintenance round."""
+
     DRAFT = "draft"
     ACTIVE = "active"
     COMPLETED = "completed"
 
 
+RoundStatusType = Enum(
+    RoundStatus,
+    name="round_status",
+    native_enum=False,
+    create_constraint=True,
+    length=32,
+    values_callable=lambda members: [member.value for member in members],
+)
+
+
 class HandlingMethod(str, enum.Enum):
+    """How a department submits its changes."""
+
     XFLOW = "xflow"
     MEETING = "meeting"
     MANUAL = "manual"
 
 
+HandlingMethodType = Enum(
+    HandlingMethod,
+    name="handling_method",
+    native_enum=False,
+    create_constraint=True,
+    length=32,
+    values_callable=lambda members: [member.value for member in members],
+)
+
+
 class DepartmentStatus(str, enum.Enum):
+    """Participation status of a department."""
+
     PENDING = "pending"
     SENT = "sent"
     ANSWERED = "answered"
@@ -53,25 +80,73 @@ class DepartmentStatus(str, enum.Enum):
     COMPLETED = "completed"
 
 
+DepartmentStatusType = Enum(
+    DepartmentStatus,
+    name="department_status",
+    native_enum=False,
+    create_constraint=True,
+    length=32,
+    values_callable=lambda members: [member.value for member in members],
+)
+
+
 class ImportStatus(str, enum.Enum):
+    """Status of an Excel import."""
+
     PENDING = "pending"
     COMPLETED = "completed"
     FAILED = "failed"
 
 
+ImportStatusType = Enum(
+    ImportStatus,
+    name="import_status",
+    native_enum=False,
+    create_constraint=True,
+    length=32,
+    values_callable=lambda members: [member.value for member in members],
+)
+
+
 class SubmissionSource(str, enum.Enum):
+    """Origin of a submission."""
+
     XFLOW = "xflow"
     MEETING = "meeting"
     MANUAL = "manual"
 
 
+SubmissionSourceType = Enum(
+    SubmissionSource,
+    name="submission_source",
+    native_enum=False,
+    create_constraint=True,
+    length=32,
+    values_callable=lambda members: [member.value for member in members],
+)
+
+
 class SubmissionStatus(str, enum.Enum):
+    """Processing status of a submission."""
+
     RECEIVED = "received"
     UNDER_REVIEW = "under_review"
     PROCESSED = "processed"
 
 
+SubmissionStatusType = Enum(
+    SubmissionStatus,
+    name="submission_status",
+    native_enum=False,
+    create_constraint=True,
+    length=32,
+    values_callable=lambda members: [member.value for member in members],
+)
+
+
 class ChangeType(str, enum.Enum):
+    """Types of changes that can be reported."""
+
     ACQUISITION = "acquisition"
     DISPOSAL = "disposal"
     IMPROVEMENT = "improvement"
@@ -79,67 +154,113 @@ class ChangeType(str, enum.Enum):
     LEASE_TERMINATION = "lease_termination"
 
 
+ChangeTypeType = Enum(
+    ChangeType,
+    name="change_type",
+    native_enum=False,
+    create_constraint=True,
+    length=32,
+    values_callable=lambda members: [member.value for member in members],
+)
+
+
 class ApprovalStatus(str, enum.Enum):
+    """Review status of an individual reported change."""
+
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"
+    NEEDS_CLARIFICATION = "needs_clarification"
+
+
+ApprovalStatusType = Enum(
+    ApprovalStatus,
+    name="approval_status",
+    native_enum=False,
+    create_constraint=True,
+    length=32,
+    values_callable=lambda members: [member.value for member in members],
+)
 
 
 class EmailType(str, enum.Enum):
+    """Types of outgoing emails."""
+
     INVITATION = "invitation"
     REMINDER = "reminder"
     OTHER = "other"
 
 
+EmailTypeType = Enum(
+    EmailType,
+    name="email_type",
+    native_enum=False,
+    create_constraint=True,
+    length=32,
+    values_callable=lambda members: [member.value for member in members],
+)
+
+
 class EmailStatus(str, enum.Enum):
+    """Delivery status of an email."""
+
     CREATED = "created"
     SENT = "sent"
     FAILED = "failed"
 
 
+EmailStatusType = Enum(
+    EmailStatus,
+    name="email_status",
+    native_enum=False,
+    create_constraint=True,
+    length=32,
+    values_callable=lambda members: [member.value for member in members],
+)
+
 # ============================================================
-# ENUM TYPES
+# 1. USER
 # ============================================================
 
-def _enum_type(enum_class, name: str, length: int = 32):
-    return Enum(
-        enum_class,
-        name=name,
-        native_enum=False,
-        create_constraint=True,
-        length=length,
-        values_callable=lambda members: [
-            member.value for member in members
-        ],
+
+class User(Base):
+    """Application user."""
+
+    __tablename__ = "user"
+
+    id = Column(Integer, primary_key=True)
+
+    username = Column(String(100), nullable=False, unique=True)
+
+    name = Column(String(150), nullable=False)
+
+    email = Column(String(255))
+
+    is_active = Column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default="true",
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    reviews = relationship(
+        "ChangeReview",
+        back_populates="user",
     )
 
 
-RoundStatusType = _enum_type(RoundStatus, "round_status")
-HandlingMethodType = _enum_type(HandlingMethod, "handling_method")
-DepartmentStatusType = _enum_type(
-    DepartmentStatus, "department_status"
-)
-ImportStatusType = _enum_type(ImportStatus, "import_status")
-SubmissionSourceType = _enum_type(
-    SubmissionSource, "submission_source"
-)
-SubmissionStatusType = _enum_type(
-    SubmissionStatus, "submission_status"
-)
-ChangeTypeType = _enum_type(ChangeType, "change_type")
-ApprovalStatusType = _enum_type(
-    ApprovalStatus, "approval_status"
-)
-EmailTypeType = _enum_type(EmailType, "email_type")
-EmailStatusType = _enum_type(EmailStatus, "email_status")
-
-
 # ============================================================
-# 1. DEPARTMENT
+# 2. DEPARTMENT
 # ============================================================
 
 class Department(Base):
-    """An organizational unit identified by its profit center text."""
+    """A decentralized organizational unit."""
 
     __tablename__ = "department"
 
@@ -181,8 +302,47 @@ class Department(Base):
     )
 
 
+# ============================================================
+# 3. CONTACT PERSON
+# ============================================================
+
+class ContactPerson(Base):
+    """A contact person associated with several departments."""
+
+    __tablename__ = "contact_person"
+
+    id = Column(Integer, primary_key=True)
+
+    name = Column(String(150), nullable=False)
+
+    email = Column(String(255), nullable=False, unique=True)
+
+    is_active = Column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default="true",
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    departments = relationship(
+        "DepartmentContact",
+        back_populates="contact_person",
+        cascade="all, delete-orphan",
+    )
+
+
+# ============================================================
+# 4. DEPARTMENT CONTACT
+# ============================================================
+
 class DepartmentContact(Base):
-    """Contacts associated with an organizational unit."""
+    """Many-to-many association between departments and contacts."""
 
     __tablename__ = "department_contact"
 
@@ -194,9 +354,11 @@ class DepartmentContact(Base):
         nullable=False,
     )
 
-    name = Column(String(150), nullable=False)
-
-    email = Column(String(255), nullable=False)
+    contact_person_id = Column(
+        Integer,
+        ForeignKey("contact_person.id", ondelete="CASCADE"),
+        nullable=False,
+    )
 
     is_active = Column(
         Boolean,
@@ -216,17 +378,22 @@ class DepartmentContact(Base):
         back_populates="contacts",
     )
 
+    contact_person = relationship(
+        "ContactPerson",
+        back_populates="departments",
+    )
+
     __table_args__ = (
         UniqueConstraint(
             "department_id",
-            "email",
-            name="uq_department_contact_email",
+            "contact_person_id",
+            name="uq_department_contact",
         ),
     )
 
 
 # ============================================================
-# 2. ANNUAL ROUND
+# 5. ANNUAL ROUND
 # ============================================================
 
 class AnnualRound(Base):
@@ -254,6 +421,12 @@ class AnnualRound(Base):
         default=RoundStatus.DRAFT,
     )
 
+    active_import_id = Column(
+        Integer,
+        ForeignKey("asset_import.id", use_alter=True),
+        nullable=True,
+    )
+
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -266,30 +439,30 @@ class AnnualRound(Base):
         cascade="all, delete-orphan",
     )
 
-    asset_import = relationship(
+    asset_imports = relationship(
         "AssetImport",
         back_populates="annual_round",
+        foreign_keys="AssetImport.annual_round_id",
         cascade="all, delete-orphan",
-        uselist=False,
+        order_by="AssetImport.imported_at",
+    )
+
+    active_import = relationship(
+        "AssetImport",
+        foreign_keys=[active_import_id],
+        post_update=True,
     )
 
 
 # ============================================================
-# 3. ROUND DEPARTMENT
+# 6. ROUND DEPARTMENT
 # ============================================================
+
 
 class RoundDepartment(Base):
-    """An organizational unit's participation in an annual round."""
+    """A department's participation in an annual round."""
 
     __tablename__ = "round_department"
-
-    __table_args__ = (
-        UniqueConstraint(
-            "annual_round_id",
-            "department_id",
-            name="uq_round_department",
-        ),
-    )
 
     id = Column(Integer, primary_key=True)
 
@@ -342,15 +515,24 @@ class RoundDepartment(Base):
     email_logs = relationship(
         "EmailLog",
         back_populates="round_department",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "annual_round_id",
+            "department_id",
+            name="uq_round_department",
+        ),
     )
 
 
 # ============================================================
-# 4. ASSET IMPORT
+# 7. ASSET IMPORT
 # ============================================================
 
 class AssetImport(Base):
-    """Tracks the Excel import for an annual round."""
+    """An individual Excel import for an annual round."""
 
     __tablename__ = "asset_import"
 
@@ -360,7 +542,6 @@ class AssetImport(Base):
         Integer,
         ForeignKey("annual_round.id", ondelete="CASCADE"),
         nullable=False,
-        unique=True,
     )
 
     filename = Column(String(255), nullable=False)
@@ -389,7 +570,8 @@ class AssetImport(Base):
 
     annual_round = relationship(
         "AnnualRound",
-        back_populates="asset_import",
+        back_populates="asset_imports",
+        foreign_keys=[annual_round_id],
     )
 
     assets = relationship(
@@ -398,27 +580,22 @@ class AssetImport(Base):
         cascade="all, delete-orphan",
     )
 
-
-# ============================================================
-# 5. IMPORTED ASSET
-# ============================================================
-
-class ImportedAsset(Base):
-    """Asset data imported from KMD Opus."""
-
-    __tablename__ = "imported_asset"
-
     __table_args__ = (
-        UniqueConstraint(
-            "asset_import_id",
-            "asset_number",
-            name="uq_import_asset_number",
-        ),
         Index(
-            "ix_imported_asset_department",
-            "department_id",
+            "ix_asset_import_round",
+            "annual_round_id",
         ),
     )
+
+# ============================================================
+# 8. IMPORTED ASSET
+# ============================================================
+
+
+class ImportedAsset(Base):
+    """An asset imported from KMD Opus."""
+
+    __tablename__ = "imported_asset"
 
     id = Column(Integer, primary_key=True)
 
@@ -462,13 +639,25 @@ class ImportedAsset(Base):
         back_populates="imported_assets",
     )
 
+    __table_args__ = (
+        UniqueConstraint(
+            "asset_import_id",
+            "asset_number",
+            name="uq_import_asset_number",
+        ),
+        Index(
+            "ix_imported_asset_department",
+            "department_id",
+        ),
+    )
+
 
 # ============================================================
-# 6. SUBMISSION
+# 9. SUBMISSION
 # ============================================================
 
 class Submission(Base):
-    """A received XFlow submission or manually registered meeting."""
+    """A received XFlow or manually registered submission."""
 
     __tablename__ = "submission"
 
@@ -525,24 +714,14 @@ class Submission(Base):
 
 
 # ============================================================
-# 7. REPORTED CHANGE
+# 10. REPORTED CHANGE
 # ============================================================
 
+
 class ReportedChange(Base):
-    """A reported asset change awaiting individual approval."""
+    """A reported acquisition, disposal, improvement or lease change."""
 
     __tablename__ = "reported_change"
-
-    __table_args__ = (
-        CheckConstraint(
-            "amount IS NULL OR amount >= 0",
-            name="ck_reported_change_amount_nonnegative",
-        ),
-        Index(
-            "ix_reported_change_approval_status",
-            "approval_status",
-        ),
-    )
 
     id = Column(Integer, primary_key=True)
 
@@ -562,6 +741,12 @@ class ReportedChange(Base):
     change_type = Column(
         ChangeTypeType,
         nullable=False,
+    )
+
+    existing_asset_id = Column(
+        Integer,
+        ForeignKey("imported_asset.id"),
+        nullable=True,
     )
 
     asset_number = Column(String(50))
@@ -602,6 +787,10 @@ class ReportedChange(Base):
         back_populates="reported_changes",
     )
 
+    existing_asset = relationship(
+        "ImportedAsset",
+    )
+
     reviews = relationship(
         "ChangeReview",
         back_populates="reported_change",
@@ -609,13 +798,28 @@ class ReportedChange(Base):
         order_by="ChangeReview.created_at",
     )
 
+    __table_args__ = (
+        CheckConstraint(
+            "amount IS NULL OR amount >= 0",
+            name="ck_reported_change_amount_nonnegative",
+        ),
+        Index(
+            "ix_reported_change_approval_status",
+            "approval_status",
+        ),
+        Index(
+            "ix_reported_change_existing_asset",
+            "existing_asset_id",
+        ),
+    )
+
 
 # ============================================================
-# 8. CHANGE REVIEW
+# 11. CHANGE REVIEW
 # ============================================================
 
 class ChangeReview(Base):
-    """Audit history of individual reported change reviews."""
+    """Audit history of individual change reviews."""
 
     __tablename__ = "change_review"
 
@@ -637,7 +841,16 @@ class ChangeReview(Base):
         nullable=False,
     )
 
-    reviewed_by = Column(String(200), nullable=False)
+    user_id = Column(
+        Integer,
+        ForeignKey("user.id"),
+        nullable=True,
+    )
+
+    reviewed_by = Column(
+        String(200),
+        nullable=False,
+    )
 
     comment = Column(Text)
 
@@ -652,13 +865,25 @@ class ChangeReview(Base):
         back_populates="reviews",
     )
 
+    user = relationship(
+        "User",
+        back_populates="reviews",
+    )
+
+    __table_args__ = (
+        Index(
+            "ix_change_review_reported_change",
+            "reported_change_id",
+        ),
+    )
+
 
 # ============================================================
-# 9. EMAIL LOG
+# 12. EMAIL LOG
 # ============================================================
 
 class EmailLog(Base):
-    """Tracks outgoing invitations and reminders."""
+    """Tracks outgoing invitations and reminders per department."""
 
     __tablename__ = "email_log"
 
@@ -698,4 +923,11 @@ class EmailLog(Base):
     round_department = relationship(
         "RoundDepartment",
         back_populates="email_logs",
+    )
+
+    __table_args__ = (
+        Index(
+            "ix_email_log_round_department",
+            "round_department_id",
+        ),
     )
