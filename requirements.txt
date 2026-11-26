@@ -10,3 +10,4 @@ Flask-SQLAlchemy
 psycopg[binary]
 python-dotenv
 Flask-CORS
+psycopg2-binary

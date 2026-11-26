@@ -175,9 +175,8 @@ class ApprovalStatus(str, enum.Enum):
 
 ApprovalStatusType = Enum(
     ApprovalStatus,
-    name="approval_status",
     native_enum=False,
-    create_constraint=True,
+    create_constraint=False,
     length=32,
     values_callable=lambda members: [member.value for member in members],
 )
@@ -874,6 +873,14 @@ class ChangeReview(Base):
         Index(
             "ix_change_review_reported_change",
             "reported_change_id",
+        ),
+        CheckConstraint(
+            "previous_status IN ('pending', 'approved', 'rejected', 'needs_clarification')",
+            name="ck_change_review_previous_status",
+        ),
+        CheckConstraint(
+            "new_status IN ('pending', 'approved', 'rejected', 'needs_clarification')",
+            name="ck_change_review_new_status",
         ),
     )
 
