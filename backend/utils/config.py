@@ -29,6 +29,9 @@ class Config:
     ASSET_DB_PASSWORD = os.getenv("ASSET_DB_PASSWORD", "").strip()
     ASSET_DB_PORT = os.getenv("ASSET_DB_PORT", "").strip() or None
 
+    XFLOW_WEBHOOK_TOKEN = os.getenv("XFLOW_WEBHOOK_TOKEN", "").strip()
+
+
 class DevConfig(Config):
     """
     Development configuration class.

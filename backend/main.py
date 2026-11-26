@@ -5,6 +5,7 @@ Main entry point for the Flask application.
 from flask import (
     Flask,
     Response,
+    app,
     got_request_exception,
     jsonify,
     request,
@@ -53,9 +54,8 @@ def create_app(
 
     got_request_exception.connect(_on_request_exception, app)
 
-    # Register API blueprints.
-    # from api_endpoints import api
-    # app.register_blueprint(api)
+    from app.routes.xflow_routes import api as xflow_api
+    app.register_blueprint(xflow_api)
 
     @app.after_request
     def count_server_errors(response: Response) -> Response:

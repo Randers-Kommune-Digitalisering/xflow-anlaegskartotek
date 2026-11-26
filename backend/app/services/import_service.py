@@ -19,6 +19,7 @@ from app.models import (
     AssetImport,
     ImportedAsset,
     ImportStatus,
+    RoundDepartment,
 )
 
 
@@ -94,6 +95,8 @@ def import_asset_register(
 
     seen_asset_numbers = set()
 
+    department_ids: set[int] = set()
+
     for asset_data in assets:
 
         try:
@@ -150,6 +153,8 @@ def import_asset_register(
             )
 
             session.add(imported_asset)
+            if department is not None:
+                department_ids.add(department.id)
             imported_rows += 1
 
         except Exception as exc:
@@ -176,6 +181,25 @@ def import_asset_register(
 
     session.flush()
 
+    if asset_import.status == ImportStatus.COMPLETED:
+        existing_department_ids = set(
+            session.scalars(
+                select(RoundDepartment.department_id).where(
+                    RoundDepartment.annual_round_id == annual_round_id,
+                ),
+            ),
+        )
+
+        for department_id in department_ids - existing_department_ids:
+            session.add(
+                RoundDepartment(
+                    annual_round_id=annual_round_id,
+                    department_id=department_id,
+                ),
+            )
+
+        session.flush()
+
     return asset_import
 
 
@@ -184,6 +208,7 @@ def import_asset_register(
 # ============================================================
 
 def activate_asset_import(
+        
     session: Session,
     annual_round_id: int,
     asset_import_id: int,

@@ -5,6 +5,7 @@ import enum
 import uuid
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Column,
@@ -938,3 +939,50 @@ class EmailLog(Base):
             "round_department_id",
         ),
     )
+
+
+# ============================================================
+# 13. XFLOW REPORT
+# ============================================================
+class IncomingXflowReport(Base):
+    """XFlow report awaiting department matching and review."""
+    __tablename__ = "incoming_xflow_report"
+
+    id = Column(Integer, primary_key=True)
+
+    annual_round_id = Column(
+        Integer,
+        ForeignKey("annual_round.id"),
+        nullable=False,
+    )
+
+    institution_name = Column(String(200), nullable=False)
+    contact_name = Column(String(150), nullable=False)
+    contact_phone = Column(String(50), nullable=False)
+
+    # Only the report's assets and leasing information, no contracts
+    report_data = Column(JSON, nullable=False)
+
+    round_department_id = Column(
+        Integer,
+        ForeignKey("round_department.id"),
+        nullable=True,
+    )
+
+    received_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    submission_id = Column(
+        Integer,
+        ForeignKey("submission.id"),
+        unique=True,
+        nullable=True,
+    )
+
+    __table_args__ = (
+        Index("ix_incoming_xflow_report_round", "annual_round_id"),
+    )
+ 
