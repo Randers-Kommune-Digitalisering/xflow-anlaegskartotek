@@ -37,7 +37,7 @@ CHANGE_FIELDS = (
         ("forbedring_",), "Ejendom",
     ),
     (
-        "tekniske_anlaeg", "nyanskaffet_teknisk_anlaeg",
+        "tekniske_anlaeg", "nyanskaffet_anlaeg",
         ChangeType.ACQUISITION,
         ("anskaffet_a_",), "Teknisk anlæg",
     ),
@@ -59,7 +59,7 @@ CHANGE_FIELDS = (
     (
         "leasingaftaler", "indgaaede_leasingaftaler",
         ChangeType.LEASE_AGREEMENT,
-        ("ingaaet_",), "Leasing",
+        ("indgaaet_",), "Leasing",
     ),
     (
         "leasingaftaler", "opsagte_leasingaftaler",
