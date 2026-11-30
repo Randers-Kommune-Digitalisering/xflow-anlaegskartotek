@@ -1,8 +1,52 @@
+
 services:
   app:
     build: .
+    container_name: asset-app
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
     environment:
-      FLASK_ENV: prod
-      PORT: "8080"
+      FLASK_ENV: dev
+      DEBUG: "True"
+
+      ASSET_DB_TYPE: postgres
+      ASSET_DB_HOST: postgres
+      ASSET_DB_PORT: "5432"
+      ASSET_DB_NAME: asset_db
+      ASSET_DB_USERNAME: user
+      ASSET_DB_PASSWORD: ${POSTGRES_PASSWORD}
+
     ports:
       - "8080:8080"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16
+    container_name: asset-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: asset_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d asset_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
