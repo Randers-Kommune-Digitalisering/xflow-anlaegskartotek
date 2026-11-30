@@ -46,51 +46,35 @@ LIST_FIELDS = {
 }
 
 
-def validate_payload(payload: object) -> tuple[dict | None, str | None]:
-    """Validate the structure needed to store an incoming XFlow report.
-    
-    :param payload: The incoming XFlow report payload to validate.
-    :return: A tuple containing the validated payload as a dictionary (or None if invalid) and an error message (or None if valid).
-    """
-    if not isinstance(payload, dict):
-        return None, "Expected a JSON object"
+@api.get("/annual-rounds")
+def list_annual_rounds() -> Response:
+    """Return annual rounds for the application."""
+    with get_database_manager().get_session() as session:
+        rounds = session.scalars(
+            select(AnnualRound).order_by(AnnualRound.fiscal_year.desc()),
+        ).all()
 
-    year = payload.get("regnskabsaar")
-    if (
-        isinstance(year, bool)
-        or not isinstance(year, (str, int))
-        or not str(year).isdigit()
-        or len(str(year)) != 4
-    ):
-        return None, "Invalid regnskabsaar"
-
-    for field in ("institution/afdeling", "kontaktperson", "telefon"):
-        value = payload.get(field)
-        if not isinstance(value, str) or not value.strip():
-            return None, f"Missing or invalid {field}"
-
-    report_data = {}
-
-    for section_name in SECTIONS:
-        section = payload.get(section_name)
-        if not isinstance(section, dict):
-            return None, f"Invalid {section_name}"
-
-        for field in LIST_FIELDS[section_name]:
-            rows = section.get(field)
-            if not isinstance(rows, list) or not all(
-                isinstance(row, dict) for row in rows
-            ):
-                return None, f"Invalid {section_name}.{field}"
-
-        # Contracts are handled manually and not saved
-        report_data[section_name] = {
-            key: value
-            for key, value in section.items()
-            if key != "aftalekontrakter"
-        }
-
-    return report_data, None
+        return jsonify({
+            "annual_rounds": [
+                {
+                    "id": annual_round.id,
+                    "fiscal_year": annual_round.fiscal_year,
+                    "name": annual_round.name,
+                    "start_date": (
+                        annual_round.start_date.isoformat()
+                        if annual_round.start_date
+                        else None
+                    ),
+                    "deadline": (
+                        annual_round.deadline.isoformat()
+                        if annual_round.deadline
+                        else None
+                    ),
+                    "status": annual_round.status.value,
+                }
+                for annual_round in rounds
+            ],
+        }), 200
 
 
 @api.post("/xflow-anlaeg")
@@ -145,3 +129,50 @@ def receive_xflow_report() -> Response:
 
     logger.info("XFlow report stored: id=%s, year=%s", report_id, year)
     return jsonify({"id": report_id, "status": "received"}), 201
+
+
+def validate_payload(payload: object) -> tuple[dict | None, str | None]:
+    """Validate the structure needed to store an incoming XFlow report.
+
+    :param payload: The incoming XFlow report payload to validate.
+    :return: A tuple containing the validated payload as a dictionary (or None if invalid) and an error message (or None if valid).
+    """
+    if not isinstance(payload, dict):
+        return None, "Expected a JSON object"
+
+    year = payload.get("regnskabsaar")
+    if (
+        isinstance(year, bool)
+        or not isinstance(year, (str, int))
+        or not str(year).isdigit()
+        or len(str(year)) != 4
+    ):
+        return None, "Invalid regnskabsaar"
+
+    for field in ("institution/afdeling", "kontaktperson", "telefon"):
+        value = payload.get(field)
+        if not isinstance(value, str) or not value.strip():
+            return None, f"Missing or invalid {field}"
+
+    report_data = {}
+
+    for section_name in SECTIONS:
+        section = payload.get(section_name)
+        if not isinstance(section, dict):
+            return None, f"Invalid {section_name}"
+
+        for field in LIST_FIELDS[section_name]:
+            rows = section.get(field)
+            if not isinstance(rows, list) or not all(
+                isinstance(row, dict) for row in rows
+            ):
+                return None, f"Invalid {section_name}.{field}"
+
+        # Contracts are handled manually and not saved
+        report_data[section_name] = {
+            key: value
+            for key, value in section.items()
+            if key != "aftalekontrakter"
+        }
+
+    return report_data, None

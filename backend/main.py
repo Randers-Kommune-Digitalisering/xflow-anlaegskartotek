@@ -5,7 +5,6 @@ Main entry point for the Flask application.
 from flask import (
     Flask,
     Response,
-    app,
     got_request_exception,
     jsonify,
     request,
