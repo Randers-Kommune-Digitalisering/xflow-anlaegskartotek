@@ -6,10 +6,8 @@ import os
 
 from flask import Blueprint, Response, current_app, request
 
-from utils.document_handler import download_contracts
 from utils.email_handler import send_report_email
 from utils.excel_handler import create_xflow_anlaeg_excel
-from flask import Blueprint, Response, current_app, request, send_file
 
 api = Blueprint("xflow_anlaeg", __name__, url_prefix="/api")
 logger = logging.getLogger(__name__)
@@ -144,8 +142,6 @@ def get_xflow_anlaeg_data() -> Response:
                 "Invalid payload: expected a JSON object", status=400,
             )
 
-        logger.info("XFlow payload: %s", payload)
-
     # Validate required top-level fields
     required_fields = [
         "regnskabsaar",
@@ -197,7 +193,6 @@ def get_xflow_anlaeg_data() -> Response:
         ],
         "leasingaftaler": [
             "indgaaede_leasingaftaler",
-            # "aftalekontrakter",
             "opsagte_leasingaftaler",
         ],
     }
@@ -215,18 +210,10 @@ def get_xflow_anlaeg_data() -> Response:
     regnskabsaar = payload["regnskabsaar"]
     institution = payload["institution/afdeling"]
 
-    leasingaftaler = payload["leasingaftaler"]
-    contracts = leasingaftaler["aftalekontrakter"]
-
     logger.info(
         "XFlow asset report received: year=%s, institution=%s",
         regnskabsaar,
         institution,
-    )
-
-    logger.info(
-        "Number of attached leasing contracts: %s",
-        len(contracts),
     )
 
     try:
@@ -245,13 +232,7 @@ def get_xflow_anlaeg_data() -> Response:
 
     logger.info("XFlow Excel report generated: filename=%s", filename)
 
-    contracts_downloaded = download_contracts(payload) if contracts else []
-
     email_attachments = [(filename, excel_bytes)]
-    email_attachments.extend(
-        (contract["filename"], contract["content"])
-        for contract in contracts_downloaded
-    )
 
     # til lokal
     # return send_file(

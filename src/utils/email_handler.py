@@ -6,7 +6,7 @@ from utils.config import RECIPIENTS, SMTP_SERVER, SMTP_SENDER
 
 def send_report_email(attachments: list[tuple[str, bytes]]) -> None:
     """
-    Send the asset report and any leasing contracts
+    Send the asset report as an Excel attachment.
 
     :param attachments: List of tuples containing the filename and content of each attachment
     """

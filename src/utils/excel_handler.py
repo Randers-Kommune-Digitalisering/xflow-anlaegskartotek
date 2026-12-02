@@ -100,7 +100,7 @@ def create_xflow_anlaeg_excel(payload: dict) -> bytes:
         workbook.remove(ws)
 
     # Tekniske anlæg
-    ws = workbook.create_sheet("Tekniske anlæg, maskiner, større specialudstyr og transportmidler")
+    ws = workbook.create_sheet("Tekniske anlæg")
     data = payload["tekniske_anlaeg"]
 
     start_row = 1
@@ -136,7 +136,7 @@ def create_xflow_anlaeg_excel(payload: dict) -> bytes:
         workbook.remove(ws)
 
     # Inventar
-    ws = workbook.create_sheet("Inventar, herunder computere og andet IT-udstyr")
+    ws = workbook.create_sheet("Inventar og IT-udstyr")
     data = payload["inventar"]
 
     start_row = 1
