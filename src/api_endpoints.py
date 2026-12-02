@@ -121,7 +121,6 @@ def get_xflow_anlaeg_data() -> Response:
                         "indgaaet_bemaerkninger": "Leasingaftalen løber over 48 måneder.",
                     },
                 ],
-                "aftalekontrakter": [],
                 "opsagt_leasingaftaler": "Ja",
                 "opsagte_leasingaftaler": [
                     {
