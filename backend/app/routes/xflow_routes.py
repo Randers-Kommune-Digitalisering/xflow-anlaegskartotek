@@ -12,14 +12,12 @@ from sqlalchemy import select
 
 from app.models import (
     AnnualRound,
-    AssetImport,
     IncomingXflowReport,
     RoundStatus,
 )
 
 from app.services.confirm_xflow_report import confirm_xflow_report
 from app.services.department_matching import department_choices
-from app.services.import_service import activate_asset_import
 from database import get_database_manager
 
 api = Blueprint("xflow_anlaeg", __name__, url_prefix="/api")
@@ -81,72 +79,6 @@ def list_annual_rounds() -> Response:
                 }
                 for annual_round in rounds
             ],
-        }), 200
-
-
-@api.get("/annual-rounds/<int:annual_round_id>/imports")
-def list_asset_imports(annual_round_id: int) -> Response:
-    """Return asset imports for an annual round, newest first."""
-    with get_database_manager().get_session() as session:
-        annual_round = session.get(AnnualRound, annual_round_id)
-        if annual_round is None:
-            return jsonify({"error": "Annual round not found"}), 404
-
-        imports = session.scalars(
-            select(AssetImport)
-            .where(AssetImport.annual_round_id == annual_round_id)
-            .order_by(AssetImport.imported_at.desc(), AssetImport.id.desc()),
-        ).all()
-
-        return jsonify({
-            "active_import_id": annual_round.active_import_id,
-            "imports": [
-                {
-                    "id": asset_import.id,
-                    "filename": asset_import.filename,
-                    "status": asset_import.status.value,
-                    "total_rows": asset_import.total_rows,
-                    "imported_rows": asset_import.imported_rows,
-                    "unmatched_rows": asset_import.unmatched_rows,
-                    "error_count": asset_import.error_count,
-                    "error_description": asset_import.error_description,
-                    "imported_at": (
-                        asset_import.imported_at.isoformat()
-                        if asset_import.imported_at
-                        else None
-                    ),
-                }
-                for asset_import in imports
-            ],
-        }), 200
-
-
-@api.post(
-        "/annual-rounds/<int:annual_round_id>/imports/<int:asset_import_id>/activate",
-)
-def activate_import(annual_round_id: int, asset_import_id: int) -> Response:
-    """Set a completed import as the active import for an annual round."""
-    with get_database_manager().get_session() as session:
-        try:
-            asset_import = activate_asset_import(
-                session=session,
-                annual_round_id=annual_round_id,
-                asset_import_id=asset_import_id,
-            )
-        except ValueError as exc:
-            session.rollback()
-            return jsonify({"error": str(exc)}), 400
-
-        session.commit()
-
-        logger.info(
-            "Asset import activated: round=%s, import=%s",
-            annual_round_id,
-            asset_import.id,
-        )
-        return jsonify({
-            "annual_round_id": annual_round_id,
-            "active_import_id": asset_import.id,
         }), 200
 
 

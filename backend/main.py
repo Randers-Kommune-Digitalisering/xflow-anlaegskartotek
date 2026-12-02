@@ -20,6 +20,10 @@ from utils.logging import (
     set_logging_configuration,
 )
 
+from app.routes.import_routes import api as import_api
+from app.routes.xflow_routes import api as xflow_api
+from app.routes.review_routes import api as review_api
+
 
 def create_app(
     config_object: str = "utils.config.DevConfig",
@@ -53,8 +57,9 @@ def create_app(
 
     got_request_exception.connect(_on_request_exception, app)
 
-    from app.routes.xflow_routes import api as xflow_api
     app.register_blueprint(xflow_api)
+    app.register_blueprint(review_api)
+    app.register_blueprint(import_api)
 
     @app.after_request
     def count_server_errors(response: Response) -> Response:

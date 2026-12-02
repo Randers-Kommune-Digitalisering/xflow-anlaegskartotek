@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.models import AnnualRound, AssetImport, Base, ImportStatus
-from app.routes.xflow_routes import api
+from app.routes.import_routes import api
 
 
 class SqliteDatabaseManager:
