@@ -23,6 +23,8 @@ from utils.logging import (
 from app.routes.import_routes import api as import_api
 from app.routes.xflow_routes import api as xflow_api
 from app.routes.review_routes import api as review_api
+from app.routes.admin_routes import api as admin_api
+from app.routes.submission_routes import api as submission_api
 
 
 def create_app(
@@ -60,6 +62,8 @@ def create_app(
     app.register_blueprint(xflow_api)
     app.register_blueprint(review_api)
     app.register_blueprint(import_api)
+    app.register_blueprint(submission_api)
+    app.register_blueprint(admin_api)
 
     @app.after_request
     def count_server_errors(response: Response) -> Response:
