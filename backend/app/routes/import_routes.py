@@ -9,7 +9,7 @@ from sqlalchemy import select
 from werkzeug.utils import secure_filename
 
 from app.models import AnnualRound, AssetImport
-from app.services.import_service import(
+from app.services.import_service import (
     activate_asset_import,
     import_asset_register,
 )
