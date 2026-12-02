@@ -29,19 +29,17 @@ class Config:
     ASSET_DB_PASSWORD = os.getenv("ASSET_DB_PASSWORD", "").strip()
     ASSET_DB_PORT = os.getenv("ASSET_DB_PORT", "").strip() or None
 
-        # Email signature
-    EMAIL_TITLE=os.getenv("EMAIL_TITLE").strip()
-    EMAIL_DEPARTMENT=os.getenv("EMAIL_DEPARTMENT").strip()
-    EMAIL_ADDRESS=os.getenv("EMAIL_ADDRESS").strip()
-    EMAIL_POSTAL_CODE=os.getenv("EMAIL_POSTAL_CODE").strip()
-    EMAIL_PHONE=os.getenv("EMAIL_PHONE").strip()
-    EMAIL_CONTACT_EMAIL=os.getenv("EMAIL_CONTACT_EMAIL").strip()
-    EMAIL_WEBSITE=os.getenv("EMAIL_WEBSITE").strip()
+    # Email signature
+    EMAIL_TITLE = os.getenv("EMAIL_TITLE").strip()
+    EMAIL_DEPARTMENT = os.getenv("EMAIL_DEPARTMENT").strip()
+    EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS").strip()
+    EMAIL_POSTAL_CODE = os.getenv("EMAIL_POSTAL_CODE").strip()
+    EMAIL_PHONE = os.getenv("EMAIL_PHONE").strip()
+    EMAIL_CONTACT_EMAIL = os.getenv("EMAIL_CONTACT_EMAIL").strip()
+    EMAIL_WEBSITE = os.getenv("EMAIL_WEBSITE").strip()
 
     # XFlow 
-    XFLOW_URL=os.getenv("XFLOW_URL", "").strip()
-
-    XFLOW_WEBHOOK_TOKEN = os.getenv("XFLOW_WEBHOOK_TOKEN", "").strip()
+    XFLOW_URL = os.getenv("XFLOW_URL", "").strip()
 
 
 class DevConfig(Config):

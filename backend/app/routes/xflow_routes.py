@@ -1,11 +1,9 @@
 """Receive XFlow asset reports for later review and processing."""
 
 import logging
-from hmac import compare_digest
 
 from flask import (
     Blueprint,
-    current_app,
     jsonify,
     request,
     Response,
@@ -19,6 +17,8 @@ from app.models import (
     RoundStatus,
 )
 
+from app.services.confirm_xflow_report import confirm_xflow_report
+from app.services.department_matching import department_choices
 from app.services.import_service import activate_asset_import
 from database import get_database_manager
 
@@ -146,27 +146,75 @@ def activate_import(annual_round_id: int, asset_import_id: int) -> Response:
         )
         return jsonify({
             "annual_round_id": annual_round_id,
-            "active_import_id": asset_import.id
+            "active_import_id": asset_import.id,
         }), 200
+
+
+@api.get("/xflow-reports/<int:report_id>/department-choices")
+def list_department_choices(report_id: int) -> Response:
+    """Return the departments a report can be attached to."""
+    with get_database_manager().get_session() as session:
+        try:
+            choices = department_choices(
+                session=session,
+                report_id=report_id,
+            )
+        except ValueError:
+            return jsonify({"error": "Report not found"}), 404
+
+        return jsonify({"departments": choices}), 200
+
+
+@api.post("/xflow-reports/<int:report_id>/confirm")
+def confirm_report(report_id: int) -> Response:
+    """Attach an incoming report to a selected department."""
+    if not request.is_json:
+        return jsonify({"error": "Expected JSON"}), 415
+
+    payload = request.get_json()
+    round_department_id = (
+        payload.get("round_department_id")
+        if isinstance(payload, dict)
+        else None
+    )
+
+    if (
+        isinstance(round_department_id, bool)
+        or not isinstance(round_department_id, int)
+    ):
+        return jsonify({"error": "Invalid round_department_id"}), 400
+
+    with get_database_manager().get_session() as session:
+        if session.get(IncomingXflowReport, report_id) is None:
+            return jsonify({"error": "Report not found"}), 404
+
+        try:
+            submission = confirm_xflow_report(
+                session=session,
+                report_id=report_id,
+                round_department_id=round_department_id,
+            )
+        except ValueError as exc:
+            session.rollback()
+            return jsonify({"error": str(exc)}), 400
+
+        session.commit()
+
+        logger.info(
+            "XFlow report confirmed: report=%s, submission=%s",
+            report_id,
+            submission.id,
+        )
+        return jsonify({
+            "report_id": report_id,
+            "submission_id": submission.id,
+            "round_department_id": round_department_id,
+        }), 201
+
 
 @api.post("/xflow-anlaeg")
 def receive_xflow_report() -> Response:
     """Store an incoming report without guessing its department."""
-    expected_token = current_app.config.get("XFLOW_WEBHOOK_TOKEN")
-    if not expected_token:
-        logger.error("XFlow webhook token is not configured")
-        return jsonify({"error": "Service unavailable"}), 503
-
-    authorization = request.headers.get("Authorization", "")
-    supplied_token = (
-        authorization.removeprefix("Bearer ")
-        if authorization.startswith("Bearer ")
-        else ""
-    )
-
-    if not compare_digest(supplied_token, expected_token):
-        return jsonify({"error": "Unauthorized"}), 401
-
     if not request.is_json:
         return jsonify({"error": "Expected JSON"}), 415
 
