@@ -27,7 +27,7 @@ def create_app(
     config_object: str = "utils.config.DevConfig",
 ) -> Flask:
     """Create and configure the Flask application."""
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder="../dist", static_url_path="")
     app.config.from_object(config_object)
 
     debug = bool(app.config.get("DEBUG", False))
@@ -56,6 +56,11 @@ def create_app(
     got_request_exception.connect(_on_request_exception, app)
 
     app.register_blueprint(api)
+
+    @app.get("/")
+    def index() -> Response:
+        """Serve the built Vue application."""
+        return app.send_static_file("index.html")
 
     @app.after_request
     def count_server_errors(response: Response) -> Response:

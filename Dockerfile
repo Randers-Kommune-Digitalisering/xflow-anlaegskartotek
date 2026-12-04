@@ -1,3 +1,9 @@
+FROM node:23-alpine AS vue-build
+
+WORKDIR /app
+COPY frontend .
+RUN npm install && npm run build
+
 FROM python:3.14-slim
 
 # Python runtime defaults
@@ -25,6 +31,7 @@ RUN pip install --upgrade pip setuptools wheel && \
     pip install --no-cache-dir -r requirements.txt
 
 COPY . $HOME
+COPY --from=vue-build /app/dist ./dist
 
 # Open port
 EXPOSE $PORT
