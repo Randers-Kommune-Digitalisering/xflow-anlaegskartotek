@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import (
+from models import (
     ChangeType,
     DepartmentStatus,
     IncomingXflowReport,
@@ -20,6 +20,7 @@ from app.models import (
 
 
 # Section, list name, type, accepted field prefixes, category.
+# TODO: Private
 CHANGE_FIELDS = (
     (
         "grunde_og_bygninger", "nyanskaffet_ejendom",
@@ -75,7 +76,7 @@ def confirm_xflow_report(
         round_department_id: int,
 ) -> Submission:
     """Attach a report and all its changes to a selected department.
-    
+
     :param session: Session owned by the caller.
     :param report_id: Incoming XFlow report ID.
     :param round_department_id: Employee-selected department in the round
@@ -105,7 +106,7 @@ def confirm_xflow_report(
         raise ValueError("Department does not belong to this annual round")
 
     # Validate all rows before creating any submission or change.
-    changes = _make_changes(report.report_data)
+    changes = _make_changes(report.report_data)  # TODO: Kald funktioner med parameter
 
     submission = Submission(
         round_department_id=round_department.id,
@@ -133,6 +134,7 @@ def confirm_xflow_report(
     return submission
 
 
+# TODO: Mangler doc strings
 def _date(row: dict, key: str) -> datetime.date | None:
     value = _text(row, key)
     if value is None:
@@ -147,11 +149,12 @@ def _date(row: dict, key: str) -> datetime.date | None:
     raise ValueError(f"Invalid {key}")
 
 
+# TODO: Mangler doc strings
 def _amount(row: dict, key: str) -> Decimal | None:
     raw = row.get(key)
     if raw is None or raw == "":
         return None
-    
+
     if isinstance(raw, bool) or not isinstance(raw, (str, int, float)):
         raise ValueError(f"Invalid {key}")
 
@@ -183,6 +186,7 @@ def _amount(row: dict, key: str) -> Decimal | None:
     return amount
 
 
+# TODO: Mangler doc strings
 def _make_changes(report_data: dict) -> list[ReportedChange]:
     if not isinstance(report_data, dict):
         raise ValueError("Invalid report data")
@@ -202,16 +206,16 @@ def _make_changes(report_data: dict) -> list[ReportedChange]:
             if not isinstance(row, dict):
                 raise ValueError(f"Invalid row in {section_name}.{list_name}")
 
-            prefix = _prefix(row, prefixes)
+            prefix = _prefix(row, prefixes)  # TODO: Kald funktioner med parameter
             is_lease = section_name == "leasingaftaler"
             notes = [category]
 
             if is_lease:
-                remark = _text(row, f"{prefix}bemaerkninger")
+                remark = _text(row, f"{prefix}bemaerkninger")  # TODO: Kald funktioner med parameter
                 if remark:
                     notes.append(remark)
             elif section_name in ("tekniske_anlaeg", "inventar"):
-                year = _text(row, f"{prefix}aargang")
+                year = _text(row, f"{prefix}aargang")  # TODO: Kald funktioner med parameter
                 if year:
                     notes.append(f"Årgang: {year}")
 
@@ -220,24 +224,24 @@ def _make_changes(report_data: dict) -> list[ReportedChange]:
                     change_type=change_type,
                     description=_text(
                         row,
-                        f"{prefix}beskrivelse",
+                        f"{prefix}beskrivelse",  # TODO: Kald funktioner med parameter
                         required=True,
                     ),
                     voucher_number=(
                         None if is_lease
                         else _text(
                             row,
-                            f"{prefix}bilagsnr",
+                            f"{prefix}bilagsnr",  # TODO: Kald funktioner med parameter
                             max_length=100,
                         )
                     ),
                     change_date=(
                         None if is_lease
-                        else _date(row, f"{prefix}dato")
+                        else _date(row, f"{prefix}dato")  # TODO: Kald funktioner med parameter
                     ),
                     amount=(
                         None if is_lease
-                        else _amount(row, f"{prefix}pris")
+                        else _amount(row, f"{prefix}pris")  # TODO: Kald funktioner med parameter
                     ),
                     notes="\n".join(notes),
                 ),
@@ -246,6 +250,7 @@ def _make_changes(report_data: dict) -> list[ReportedChange]:
     return changes
 
 
+# TODO: Mangler doc strings
 def _prefix(row: dict, prefixes: tuple[str, ...]) -> str:
     matches = [
         prefix for prefix in prefixes
@@ -257,6 +262,7 @@ def _prefix(row: dict, prefixes: tuple[str, ...]) -> str:
     return matches[0]
 
 
+# TODO: Mangler doc strings
 def _text(
         row: dict,
         key: str,

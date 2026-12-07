@@ -22,26 +22,25 @@ class Config:
     RECIPIENTS = os.getenv('RECIPIENTS', '').strip()
 
     # Database configuration
-    ASSET_DB_TYPE = os.getenv("ASSET_DB_TYPE", "postgres").strip()
-    ASSET_DB_HOST = os.getenv("ASSET_DB_HOST", "").strip()
-    ASSET_DB_NAME = os.getenv("ASSET_DB_NAME", "").strip()
-    ASSET_DB_USERNAME = os.getenv("ASSET_DB_USERNAME", "").strip()
-    ASSET_DB_PASSWORD = os.getenv("ASSET_DB_PASSWORD", "").strip()
-    ASSET_DB_PORT = os.getenv("ASSET_DB_PORT", "").strip() or None
+    XFLOW_ANLAEGSKARTOTEK_DB_TYPE = os.getenv("XFLOW_ANLAEGSKARTOTEK_DB_TYPE", "postgres").strip()
+    XFLOW_ANLAEGSKARTOTEK_DB_HOST = os.getenv("XFLOW_ANLAEGSKARTOTEK_DB_HOST", "").strip()
+    XFLOW_ANLAEGSKARTOTEK_DB_NAME = os.getenv("XFLOW_ANLAEGSKARTOTEK_DB_NAME", "").strip()
+    XFLOW_ANLAEGSKARTOTEK_DB_USERNAME = os.getenv("XFLOW_ANLAEGSKARTOTEK_DB_USERNAME", "").strip()
+    XFLOW_ANLAEGSKARTOTEK_DB_PASSWORD = os.getenv("XFLOW_ANLAEGSKARTOTEK_DB_PASSWORD", "").strip()
+    XFLOW_ANLAEGSKARTOTEK_DB_PORT = os.getenv("XFLOW_ANLAEGSKARTOTEK_DB_PORT", "").strip() or None
 
-        # Email signature
-    EMAIL_TITLE=os.getenv("EMAIL_TITLE").strip()
-    EMAIL_DEPARTMENT=os.getenv("EMAIL_DEPARTMENT").strip()
-    EMAIL_ADDRESS=os.getenv("EMAIL_ADDRESS").strip()
-    EMAIL_POSTAL_CODE=os.getenv("EMAIL_POSTAL_CODE").strip()
-    EMAIL_PHONE=os.getenv("EMAIL_PHONE").strip()
-    EMAIL_CONTACT_EMAIL=os.getenv("EMAIL_CONTACT_EMAIL").strip()
-    EMAIL_WEBSITE=os.getenv("EMAIL_WEBSITE").strip()
+    # Email signature
+    EMAIL_SENDER_NAME = os.getenv("EMAIL_SENDER_NAME", "").strip()
+    EMAIL_TITLE = os.getenv("EMAIL_TITLE", "").strip()
+    EMAIL_DEPARTMENT = os.getenv("EMAIL_DEPARTMENT", "").strip()
+    EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS", "").strip()
+    EMAIL_POSTAL_CODE = os.getenv("EMAIL_POSTAL_CODE", "").strip()
+    EMAIL_PHONE = os.getenv("EMAIL_PHONE", "").strip()
+    EMAIL_CONTACT_EMAIL = os.getenv("EMAIL_CONTACT_EMAIL", "").strip()
+    EMAIL_WEBSITE = os.getenv("EMAIL_WEBSITE", "").strip()
 
     # XFlow 
-    XFLOW_URL=os.getenv("XFLOW_URL", "").strip()
-
-    XFLOW_WEBHOOK_TOKEN = os.getenv("XFLOW_WEBHOOK_TOKEN", "").strip()
+    XFLOW_URL = os.getenv("XFLOW_URL", "").strip()
 
 
 class DevConfig(Config):
@@ -64,7 +63,7 @@ def get_config_class_path() -> str:
     """
     Get the full class path of the configuration class
     based on the FLASK_ENV environment variable.
-    
+
     :return: The configuration class path.
     :raises ValueError: If FLASK_ENV is not set or has an invalid value.
     """
@@ -78,6 +77,7 @@ def get_config_class_path() -> str:
         return "utils.config.DevConfig"
 
     raise ValueError(f"Invalid FLASK_ENV value: {name}. Expected 'dev' or 'prod'.")
+
 
 def _get_config_name() -> str:
     """

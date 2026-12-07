@@ -1,21 +1,11 @@
 """Email handling service for sending asset reports and leasing contracts."""
 from html import escape
 
+from flask import current_app
 from rkdigi.email_handling import EmailSender
-from utils.config import (
-    SMTP_SERVER,
-    SMTP_SENDER,
-    EMAIL_SENDER_NAME,
-    EMAIL_TITLE,
-    EMAIL_DEPARTMENT,
-    EMAIL_ADDRESS,
-    EMAIL_POSTAL_CODE,
-    EMAIL_PHONE,
-    EMAIL_CONTACT_EMAIL,
-    EMAIL_WEBSITE,
-    XFLOW_URL,
-)
 
+
+# TODO: Private
 DANISH_MONTHS = {
     1: "januar",
     2: "februar",
@@ -35,12 +25,13 @@ DANISH_MONTHS = {
 class AssetEmailService:
     """Service for sending annual asset register emails."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.email_sender = EmailSender(
-            smtp_server=SMTP_SERVER,
+            smtp_server=current_app.config["SMTP_SERVER"],
         )
-    
+
     @staticmethod
+    # TODO: Mangler doc strings
     def _format_danish_date(date, include_year=True):
         month = DANISH_MONTHS[date.month]
 
@@ -48,14 +39,16 @@ class AssetEmailService:
             return f"{date.day}. {month} {date.year}"
 
         return f"{date.day}. {month}"
-    
+
     @staticmethod
+    # TODO: Mangler doc strings
     def _format_amount(value):
         if value is None:
             return "0"
 
         return f"{value:,.0f}".replace(",", ".")
 
+    # TODO: Mangler doc strings
     def _build_asset_table(self, assets, profit_center, fiscal_year):
         rows = []
 
@@ -75,7 +68,7 @@ class AssetEmailService:
                     <td>{escape(str(asset.description or ""))}</td>
                     <td>{escape(str(asset.supplementary_information or ""))}</td>
                     <td style="text-align:right;">
-                        {self._format_amount(asset.book_value)}
+                        {self._format_amount(asset.book_value)}  # TODO: Kald funktioner med parameter
                     </td>
                     <td style="text-align:center;">
                         {escape(str(acquisition_year))}
@@ -114,7 +107,6 @@ class AssetEmailService:
             </table>
         """
 
-
     def build_email(
             self,
             recipient_name,
@@ -125,10 +117,10 @@ class AssetEmailService:
     ):
         """Build the annual asset maintenance email."""
 
-        deadline_text = self._format_danish_date(deadline)
+        deadline_text = self._format_danish_date(deadline)  # TODO: Kald funktioner med parameter
         deadline_short = self._format_danish_date(
             deadline,
-            include_year=False,
+            include_year=False,  # TODO: Kald funktioner med parameter
         )
 
         # Singular/plural wording
@@ -142,6 +134,7 @@ class AssetEmailService:
             profit_center=profit_center,
             fiscal_year=fiscal_year,
         )
+        config = current_app.config
 
         subject = (
             f"Ajourføring af anlægskartotek og leasingoversigt "
@@ -180,7 +173,7 @@ class AssetEmailService:
         <b><u>senest {deadline_text}</u></b>.<br><br>
 
         Du kan tilgå indberetningen via følgende link:<br>
-        <a href="{escape(XFLOW_URL)}">Åbn XFlow-indberetning</a><br><br>
+        <a href="{escape(config['XFLOW_URL'])}">Åbn XFlow-indberetning</a><br><br>
 
         Alle beløb på formularen skal angives
         <b>eksklusive moms</b>.<br><br>
@@ -247,19 +240,19 @@ class AssetEmailService:
         Venlig hilsen<br><br>
 
         <span style="color:#7F7F7F;">
-            {escape(EMAIL_SENDER_NAME)}<br>
-            {escape(EMAIL_TITLE)}<br><br>
-            {escape(EMAIL_DEPARTMENT)}<br>
-            {escape(EMAIL_ADDRESS)}<br>
-            {escape(EMAIL_POSTAL_CODE)}<br><br>
-            {escape(EMAIL_PHONE)}<br>
-            <a href="mailto:{escape(EMAIL_CONTACT_EMAIL)}"
+            {escape(config['EMAIL_SENDER_NAME'])}<br>
+            {escape(config['EMAIL_TITLE'])}<br><br>
+            {escape(config['EMAIL_DEPARTMENT'])}<br>
+            {escape(config['EMAIL_ADDRESS'])}<br>
+            {escape(config['EMAIL_POSTAL_CODE'])}<br><br>
+            {escape(config['EMAIL_PHONE'])}<br>
+            <a href="mailto:{escape(config['EMAIL_CONTACT_EMAIL'])}"
             style="color:#7F7F7F;text-decoration:none;">
-                {escape(EMAIL_CONTACT_EMAIL)}
+                {escape(config['EMAIL_CONTACT_EMAIL'])}
             </a><br><br>
-            <a href="{escape(EMAIL_WEBSITE)}"
+            <a href="{escape(config['EMAIL_WEBSITE'])}"
             style="color:#7F7F7F;text-decoration:none;">
-                {escape(EMAIL_WEBSITE)}
+                {escape(config['EMAIL_WEBSITE'])}
             </a><br><br>
         </span>
 
@@ -311,7 +304,7 @@ class AssetEmailService:
 
         self.email_sender.send_email(
             recipients=[recipient],
-            sender=SMTP_SENDER,
+            sender=current_app.config["SMTP_SENDER"],
             subject=subject,
             body=body,
         )
