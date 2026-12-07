@@ -92,10 +92,10 @@ def create_approved_changes_excel(
     workbook = Workbook()
     workbook.remove(workbook.active)
 
-    _write_property_sheet(workbook, rows)
-    _write_technical_sheet(workbook, rows)
-    _write_inventory_sheet(workbook, rows)
-    _write_leasing_sheet(workbook, rows)
+    _write_property_sheet(workbook, rows)  # TODO: Kald funktioner med parameter
+    _write_technical_sheet(workbook, rows)  # TODO: Kald funktioner med parameter
+    _write_inventory_sheet(workbook, rows)  # TODO: Kald funktioner med parameter
+    _write_leasing_sheet(workbook, rows)  # TODO: Kald funktioner med parameter
 
     if not workbook.worksheets:
         sheet = workbook.create_sheet("Godkendte ændringer")
@@ -103,12 +103,12 @@ def create_approved_changes_excel(
 
     for sheet in workbook.worksheets:
         sheet.freeze_panes = "A3"
-        sheet.sheet_view.showGridLines = True    
-        auto_adjust_columns(sheet)            
+        sheet.sheet_view.showGridLines = True
+        auto_adjust_columns(sheet)  # TODO: Kald funktion med parameter
 
     output = BytesIO()
     workbook.save(output)
-    
+
     return output.getvalue()
 
 
@@ -120,8 +120,8 @@ def _make_export_row(
 ) -> dict[str, object]:
     """Convert a database change to a row for the existing workbook layout."""
     notes = change.notes or ""
-    category = _get_category(change.change_type, notes)
-    detail = _notes_after_category(notes, category)
+    category = _get_category(change.change_type, notes)  # TODO: Kald funktion med parameter
+    detail = _notes_after_category(notes, category)  # TODO: Kald funktion med parameter
 
     return {
         "category": category,
@@ -130,7 +130,7 @@ def _make_export_row(
         "voucher_number": change.voucher_number or "",
         "change_date": change.change_date,
         "amount": change.amount,
-        "year": _value_after_label(detail, "Årgang"),
+        "year": _value_after_label(detail, "Årgang"),  # TODO: Kald funktion med parameter
         "remarks": detail,
         "department": department_name,
         "contact_name": contact_name or "",
@@ -177,6 +177,7 @@ def _value_after_label(text: str, label: str) -> str:
     return ""
 
 
+# TODO: Mangler doc strings
 def _records_for(
     rows: Sequence[dict[str, object]],
     category: str,
@@ -189,6 +190,7 @@ def _records_for(
     ]
 
 
+# TODO: Mangler doc strings
 def _write_property_sheet(
     workbook: Workbook,
     rows: Sequence[dict[str, object]],
@@ -242,11 +244,11 @@ def _write_property_sheet(
     )
 
     for title, category, change_type, columns in sections:
-        row_number = write_section(
+        row_number = write_section(  # TODO: Kald funktioner med parameter
             sheet,
             row_number,
             title,
-            _records_for(rows, category, change_type),
+            _records_for(rows, category, change_type),  # TODO: Kald funktion med parameter
             columns,
         )
 
@@ -254,6 +256,7 @@ def _write_property_sheet(
         workbook.remove(sheet)
 
 
+# TODO: Mangler doc strings
 def _write_technical_sheet(
     workbook: Workbook,
     rows: Sequence[dict[str, object]],
@@ -275,11 +278,11 @@ def _write_technical_sheet(
     )
 
     for title, change_type in sections:
-        row_number = write_section(
+        row_number = write_section(  # TODO: Kald funktioner med parameter
             sheet,
             row_number,
             title,
-            _records_for(rows, TECHNICAL, change_type),
+            _records_for(rows, TECHNICAL, change_type),  # TODO: Kald funktion med parameter
             [
                 ("Beskrivelse", "description"),
                 ("Bilagsnr.", "voucher_number"),
@@ -295,6 +298,7 @@ def _write_technical_sheet(
         workbook.remove(sheet)
 
 
+# TODO: Mangler doc strings
 def _write_inventory_sheet(
     workbook: Workbook,
     rows: Sequence[dict[str, object]],
@@ -310,11 +314,11 @@ def _write_inventory_sheet(
     )
 
     for title, change_type in sections:
-        row_number = write_section(
+        row_number = write_section(  # TODO: Kald funktioner med parameter
             sheet,
             row_number,
             title,
-            _records_for(rows, INVENTORY, change_type),
+            _records_for(rows, INVENTORY, change_type),  # TODO: Kald funktion med parameter
             [
                 ("Beskrivelse", "description"),
                 ("Bilagsnr.", "voucher_number"),
@@ -330,6 +334,7 @@ def _write_inventory_sheet(
         workbook.remove(sheet)
 
 
+# TODO: Mangler doc strings
 def _write_leasing_sheet(
     workbook: Workbook,
     rows: Sequence[dict[str, object]],
@@ -337,11 +342,11 @@ def _write_leasing_sheet(
     sheet = workbook.create_sheet("Leasingaftaler")
     row_number = 1
 
-    row_number = write_section(
+    row_number = write_section(  # TODO: Kald funktioner med parameter
         sheet,
         row_number,
         "Indgåede leasingaftaler",
-        _records_for(rows, LEASING, ChangeType.LEASE_AGREEMENT),
+        _records_for(rows, LEASING, ChangeType.LEASE_AGREEMENT),  # TODO: Kald funktion med parameter
         [
             ("Beskrivelse", "description"),
             ("Bemærkninger", "remarks"),
@@ -350,11 +355,11 @@ def _write_leasing_sheet(
             ("Telefon", "contact_phone"),
         ],
     )
-    row_number = write_section(
+    row_number = write_section(  # TODO: Kald funktioner med parameter
         sheet,
         row_number,
         "Opsagte leasingaftaler",
-        _records_for(rows, LEASING, ChangeType.LEASE_TERMINATION),
+        _records_for(rows, LEASING, ChangeType.LEASE_TERMINATION),  # TODO: Kald funktion med parameter
         [
             ("Beskrivelse", "description"),
             ("Bemærkninger", "remarks"),
@@ -368,6 +373,7 @@ def _write_leasing_sheet(
         workbook.remove(sheet)
 
 
+# TODO: Privat funktion
 def write_section(
     sheet: Worksheet,
     start_row: int,
@@ -395,10 +401,11 @@ def write_section(
         title_cell.value = title
         title_cell.font = TITLE_FONT
 
-    write_table(sheet, start_row + 1, records, columns)
+    write_table(sheet, start_row + 1, records, columns)  # TODO: Kald funktioner med parameter
     return start_row + max(7, len(records) + 3)
 
 
+# TODO: Privat funktion
 def write_table(
     sheet: Worksheet,
     start_row: int,
@@ -421,6 +428,7 @@ def write_table(
             )
 
 
+# TODO: Private funktion
 def auto_adjust_columns(sheet: Worksheet) -> None:
     """Adjust worksheet column widths to fit their contents."""
     for column in sheet.columns:
