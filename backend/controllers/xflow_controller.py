@@ -22,6 +22,7 @@ from database import get_database_manager
 
 logger = logging.getLogger(__name__)
 
+# TODO: Private
 SECTIONS = (
     "grunde_og_bygninger",
     "tekniske_anlaeg",
@@ -29,6 +30,7 @@ SECTIONS = (
     "leasingaftaler",
 )
 
+# TODO: Private
 LIST_FIELDS = {
     "grunde_og_bygninger": (
         "nyanskaffet_ejendom",
@@ -104,7 +106,7 @@ def receive_xflow_report() -> tuple[Response, int]:
             return jsonify({"error": "Expected JSON"}), 415
         payload = request.get_json()
 
-    report_data, error = validate_payload(payload)
+    report_data, error = validate_payload(payload)  # TODO: Kald funktioner med parameter
     if error is not None:
         return jsonify({"error": error}), 400
 
@@ -245,6 +247,7 @@ def _mock_xflow_payload() -> dict:
     }
 
 
+# TODO: Privat funktion
 def validate_payload(payload: object) -> tuple[dict | None, str | None]:
     """Validate the structure needed to store an incoming XFlow report.
 
