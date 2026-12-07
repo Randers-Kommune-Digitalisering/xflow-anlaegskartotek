@@ -61,7 +61,6 @@ accesslog = "-"
 access_log_format = '%(h)s - - "%(m)s %(U)s%(q)s %(H)s" %(s)s %(B)s'
 
 # Custom logger allows suppressing noisy endpoints like /healthz.
-# pythonpath = os.getenv("GUNICORN_PYTHONPATH", "src")
 logger_class = AccessLogger
 
 # Format Gunicorn startup/runtime logs with Danish timestamp.
