@@ -4,6 +4,8 @@ from html import escape
 from flask import current_app
 from rkdigi.email_handling import EmailSender
 
+
+# TODO: Private
 DANISH_MONTHS = {
     1: "januar",
     2: "februar",
@@ -27,8 +29,9 @@ class AssetEmailService:
         self.email_sender = EmailSender(
             smtp_server=current_app.config["SMTP_SERVER"],
         )
-    
+
     @staticmethod
+    # TODO: Mangler doc strings
     def _format_danish_date(date, include_year=True):
         month = DANISH_MONTHS[date.month]
 
@@ -36,14 +39,16 @@ class AssetEmailService:
             return f"{date.day}. {month} {date.year}"
 
         return f"{date.day}. {month}"
-    
+
     @staticmethod
+    # TODO: Mangler doc strings
     def _format_amount(value):
         if value is None:
             return "0"
 
         return f"{value:,.0f}".replace(",", ".")
 
+    # TODO: Mangler doc strings
     def _build_asset_table(self, assets, profit_center, fiscal_year):
         rows = []
 
@@ -63,7 +68,7 @@ class AssetEmailService:
                     <td>{escape(str(asset.description or ""))}</td>
                     <td>{escape(str(asset.supplementary_information or ""))}</td>
                     <td style="text-align:right;">
-                        {self._format_amount(asset.book_value)}
+                        {self._format_amount(asset.book_value)}  # TODO: Kald funktioner med parameter
                     </td>
                     <td style="text-align:center;">
                         {escape(str(acquisition_year))}
@@ -112,10 +117,10 @@ class AssetEmailService:
     ):
         """Build the annual asset maintenance email."""
 
-        deadline_text = self._format_danish_date(deadline)
+        deadline_text = self._format_danish_date(deadline)  # TODO: Kald funktioner med parameter
         deadline_short = self._format_danish_date(
             deadline,
-            include_year=False,
+            include_year=False,  # TODO: Kald funktioner med parameter
         )
 
         # Singular/plural wording
