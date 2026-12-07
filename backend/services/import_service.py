@@ -208,7 +208,6 @@ def import_asset_register(
 # ============================================================
 
 def activate_asset_import(
-        
     session: Session,
     annual_round_id: int,
     asset_import_id: int,
@@ -262,6 +261,7 @@ def activate_asset_import(
 # ============================================================
 # VALUE HELPERS
 # ============================================================
+# TODO: Privat funktion
 def clean_value(value: str | None) -> str | None:
     """Convert Excel values into clean strings.
 
@@ -279,6 +279,7 @@ def clean_value(value: str | None) -> str | None:
     return value
 
 
+# TODO: Private funktion
 def parse_decimal(value: str | int | float | Decimal | None) -> Decimal | None:
     """Convert Danish monetary values to Decimal.
 
@@ -305,6 +306,7 @@ def parse_decimal(value: str | int | float | Decimal | None) -> Decimal | None:
         ) from exc
 
 
+# TODO: Privat funktion
 def parse_date(value: str | datetime.date | datetime.datetime | None) -> datetime.date | None:
     """Convert Excel dates or acquisition years into dates.
 
@@ -345,6 +347,7 @@ def parse_date(value: str | datetime.date | datetime.datetime | None) -> datetim
     raise ValueError(f"Invalid acquisition date: {value}")
 
 
+# TODO: Privat funktion
 def split_emails(value: str | None) -> list[str]:
     """Split semicolon-separated email addresses.
 
@@ -355,12 +358,13 @@ def split_emails(value: str | None) -> list[str]:
         return []
 
     return list(dict.fromkeys(
-        normalize_email(email)
+        normalize_email(email)  # TODO: Kald funktion med parameter
         for email in str(value).split(";")
         if email.strip()
     ))
 
 
+# TODO: Privat funktion
 def split_names(value: str | None) -> list[str]:
     """Split names separated by 'og'.
 
@@ -385,6 +389,7 @@ def split_names(value: str | None) -> list[str]:
 # DEPARTMENT MANAGEMENT
 # ============================================================
 
+# TODO: Privat funktion
 def get_or_create_department(
     session: Session,
     profit_center_text: str,
@@ -418,6 +423,7 @@ def get_or_create_department(
 # ============================================================
 # CONTACT PERSON MANAGEMENT
 # ============================================================
+# TODO: Privat funktion
 def synchronize_contacts(
     session: Session,
     department: Department,
@@ -465,7 +471,7 @@ def get_or_create_contact_person(
     :arg email: The email of the contact person.
     :returns: The found or created ContactPerson instance.
     """
-    email = normalize_email(email)
+    email = normalize_email(email)  # TODO: Kald funktion med parameter
 
     contact = session.execute(
         select(ContactPerson).where(
@@ -601,7 +607,7 @@ def read_excel(file_path: str) -> list[dict]:
 
                 return row[index]
 
-            asset_number = normalize_asset_number(
+            asset_number = normalize_asset_number(  # TODO: Kald funktion med parameter
                 get_value("Anlægsnr."),
             )
 
@@ -610,31 +616,31 @@ def read_excel(file_path: str) -> list[dict]:
 
             assets.append({
                 "asset_number": asset_number,
-                "institution_type": clean_value(
+                "institution_type": clean_value(  # TODO: Kald funktion med parameter
                     get_value("Inst.type"),
                 ),
-                "category": clean_value(
+                "category": clean_value(  # TODO: Kald funktion med parameter
                     get_value("Kategori"),
                 ),
-                "profit_center": clean_value(
+                "profit_center": clean_value(  # TODO: Kald funktion med parameter
                     get_value("Profitcenter"),
                 ),
-                "description": clean_value(
+                "description": clean_value(  # TODO: Kald funktion med parameter
                     get_value("Betegnelse"),
                 ),
-                "supplementary_information": clean_value(
+                "supplementary_information": clean_value(  # TODO: Kald funktion med parameter
                     get_value("Supplerende oplysninger"),
                 ),
-                "book_value": parse_decimal(
+                "book_value": parse_decimal(  # TODO: Kald funktion med parameter
                     get_value("Bogført værdi"),
                 ),
-                "emails": split_emails(
+                "emails": split_emails(  # TODO: Kald funktion med parameter
                     get_value("Ansvarlig mail"),
                 ),
-                "names": split_names(
+                "names": split_names(  # TODO: Kald funktion med parameter
                     get_value("Ansvarlig navn"),
                 ),
-                "acquisition_date": parse_date(
+                "acquisition_date": parse_date(  # TODO: Kald funktion med parameter
                     get_value("Ansk.dato"),
                 ),
                 "source_row": row_number,
@@ -646,6 +652,7 @@ def read_excel(file_path: str) -> list[dict]:
         workbook.close()
 
 
+# TODO: Privat funktion
 def normalize_email(email: str) -> str:
     """Normalize an email address.
 
@@ -655,6 +662,7 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
+# TODO: Privat funktion
 def normalize_asset_number(value: str | float | None) -> str | None:
     """Normalize asset numbers without losing leading zeroes.
 
