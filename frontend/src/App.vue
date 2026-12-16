@@ -263,6 +263,30 @@ async function activateImport(assetImport) {
   }
 }
 
+async function saveChange(change, changeId = null) {
+  const round = selectedRound.value
+  if (!round) return
+
+  const isEditing = changeId !== null
+  const url = isEditing
+    ? `/api/annual-rounds/${round.id}/reported-changes/${changeId}`
+    : `/api/annual-rounds/${round.id}/reported-changes`
+
+  const response = await fetch(url, {
+    method: isEditing ? 'PATCH' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(change),
+  })
+
+  const result = await response.json()
+  if (!response.ok) {
+    throw new Error(result.error ?? `HTTP ${response.status}`)
+  }
+
+  // Fetch rows again, so new pending-status is shown
+  await loadRoundChanges(round)
+}
+
 onMounted(loadAnnualRounds)
 </script>
 

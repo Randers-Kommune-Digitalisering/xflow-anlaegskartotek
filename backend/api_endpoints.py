@@ -15,6 +15,9 @@ from controllers.import_controllers import (
 from controllers.review_controllers import (
     download_approved_changes,
     list_round_changes,
+    create_manual_reported_change,
+    update_reported_change,
+
 )
 from controllers.submission_controllers import confirm_report
 from controllers.xflow_controller import (
@@ -107,6 +110,28 @@ def list_round_changes_endpoint(
 ) -> tuple[Response, int]:
     """List reported changes for an annual round."""
     return list_round_changes(annual_round_id=annual_round_id)
+
+
+@api.post("/annual-rounds/<int:annual_round_id>/reported-changes")
+def create_manual_reported_change_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """Create a manual reported change for a department in an annual round."""
+    return create_manual_reported_change(annual_round_id=annual_round_id)
+
+
+@api.patch(
+        "/annual-rounds/<int:annual_round_id>/reported-changes/<int:change_id>",
+)
+def update_reported_change_endpoint(
+    annual_round_id: int,
+    change_id: int,
+) -> tuple[Response, int]:
+    """Update a reported change for a department in an annual round."""
+    return update_reported_change(
+        annual_round_id=annual_round_id,
+        change_id=change_id,
+    )
 
 
 @api.get("/annual-rounds/<int:annual_round_id>/approved-changes.xlsx")

@@ -1,14 +1,19 @@
 """Handle downloading approved change reports."""
 
-from flask import Response, jsonify
+from flask import Response, jsonify, request
 from sqlalchemy import select
+from datetime import date
+from decimal import Decimal, InvalidOperation
 
 from models import (
     AnnualRound,
+    ApprovalStatus,
+    ChangeType,
     Department,
     ReportedChange,
     RoundDepartment,
     Submission,
+    SubmissionSource,
 )
 from services.excel_service import create_approved_changes_excel
 from database import get_database_manager
@@ -101,3 +106,177 @@ def download_approved_changes(
             ),
         },
     )
+
+
+def create_manual_reported_change(annual_round_id: int) -> tuple[Response, int]:
+    """Create a manual change for a department in an annual round.
+
+    :param annual_round_id: The ID of the annual round.
+    :return: A tuple containing the response and the status code.
+    """
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Expected a JSON object"}), 400
+
+    round_department_id = payload.get("round_department_id")
+    if (
+        isinstance(round_department_id, bool)
+        or not isinstance(round_department_id, int)
+    ): 
+        return jsonify({"error": "Invalid round_department_id"}), 400
+
+    try:
+        values = _change_values(payload)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    with get_database_manager().get_session() as session:
+        round_department = session.get(RoundDepartment, round_department_id)
+        if (
+            round_department is None
+            or round_department.annual_round_id != annual_round_id
+        ):
+            return jsonify({"error": "Department not found in this round"}), 404
+
+        submission = Submission(
+            round_department_id=round_department_id,
+            source=SubmissionSource.MANUAL,
+            reported_changes=[ReportedChange(**values)],
+        )
+        session.add(submission)
+        session.commit()
+
+        return jsonify({
+            "submission_id": submission.id,
+            "approval_status": ApprovalStatus.PENDING.value,
+        }), 201
+
+
+def update_reported_change(
+        annual_round_id: int,
+        change_id: int,
+) -> tuple[Response, int]:
+    """Update a reported change and require approval again.
+
+    :param annual_round_id: The ID of the annual round.
+    :param change_id: The ID of the reported change to update.
+    :return: A tuple containing the response and the status code.
+    """
+    payload = request.get_json(silent=True)
+
+    try:
+        values = _change_values(payload)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    with get_database_manager().get_session() as session:
+        statement = (
+            select(ReportedChange)
+            .join(Submission, ReportedChange.submission_id == Submission.id)
+            .join(
+                RoundDepartment,
+                Submission.round_department_id == RoundDepartment.id,
+            )
+            .where(
+                ReportedChange.id == change_id,
+                RoundDepartment.annual_round_id == annual_round_id,
+            )
+        )
+        change = session.scalar(statement)
+
+        if change is None:
+            return jsonify({"error": "Reported change not found"}), 404
+
+        for field, value in values.items():
+            setattr(change, field, value)
+
+        change.approval_status = ApprovalStatus.PENDING
+        session.commit()
+
+        return jsonify({
+            "id": change.id,
+            "approval_status": change.approval_status.value,
+        }), 200
+
+
+def _change_values(payload: object) -> dict:
+    """Validate form data and convert it to ReportedChange fields.
+
+    :param payload: The input data to validate and convert.
+    :return: A dictionary of ReportedChange fields.
+    :raises ValueError: If any of the fields are invalid.
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("Expected JSON object")
+
+    try:
+        change_type = ChangeType(payload.get("change_type"))
+    except (ValueError, TypeError):
+        raise ValueError("Invalid change_type") from None
+
+    description = payload.get("description")
+    if not isinstance(description, str) or not description.strip():
+        raise ValueError("Description is required")
+
+    category = payload.get("category")
+    if change_type in (
+        ChangeType.LEASE_AGREEMENT,
+        ChangeType.LEASE_TERMINATION,
+    ):
+        category = "Leasing"
+    elif change_type == ChangeType.IMPROVEMENT:
+        category = "Ejendom"
+    elif category not in ("Ejendom", "Teknisk anlæg", "Inventar"):
+        raise ValueError("Invalid category")
+
+    voucher_number = payload.get("voucher_number")
+    if voucher_number is not None:
+        if not isinstance(voucher_number, str) or len(voucher_number) > 100:
+            raise ValueError("Invalid voucher number (max 100 characters)")
+
+        voucher_number = voucher_number.strip() or None
+
+    raw_date = payload.get("change_date")
+    if raw_date in (None, ""):
+        change_date = None
+    elif isinstance(raw_date, str):
+        try:
+            change_date = date.fromisoformat(raw_date)
+        except ValueError:
+            raise ValueError("Date must be in ISO format (YYYY-MM-DD)") from None
+    else:
+        raise ValueError("Invalid date")
+
+    raw_amount = payload.get("amount")
+    if raw_amount in (None, ""):
+        amount = None
+    else:
+        if isinstance(raw_amount, bool):
+            raise ValueError("Invalid amount")
+
+        try:
+            amount = Decimal(str(raw_amount))
+        except InvalidOperation:
+            raise ValueError("Invalid amount") from None
+
+        if (
+            not amount.is_finite()
+            or amount < 0
+            or amount >= Decimal("1000000000000")
+            or amount != amount.quantize(Decimal("0.01"))
+        ):
+            raise ValueError("Amount must be a positive number with at most two decimals")
+
+    notes = payload.get("notes", "")
+    if not isinstance(notes, str):
+        raise ValueError("Notes must be a string")
+
+    return {
+        "change_type": change_type,
+        "description": description.strip(),
+        "voucher_number": voucher_number,
+        "change_date": change_date,
+        "amount": amount,
+        # Excel export uses first line to find the category.
+        "notes": f"{category}\n{notes.strip()}".strip(),
+    }
