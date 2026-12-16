@@ -22,16 +22,14 @@ from database import get_database_manager
 
 logger = logging.getLogger(__name__)
 
-# TODO: Private
-SECTIONS = (
+_SECTIONS = (
     "grunde_og_bygninger",
     "tekniske_anlaeg",
     "inventar",
     "leasingaftaler",
 )
 
-# TODO: Private
-LIST_FIELDS = {
+_LIST_FIELDS = {
     "grunde_og_bygninger": (
         "nyanskaffet_ejendom",
         "nyafhaendet_ejendom",
@@ -104,9 +102,10 @@ def receive_xflow_report() -> tuple[Response, int]:
     else:
         if not request.is_json:
             return jsonify({"error": "Expected JSON"}), 415
+
         payload = request.get_json()
 
-    report_data, error = validate_payload(payload)  # TODO: Kald funktioner med parameter
+    report_data, error = _validate_payload(payload=payload)
     if error is not None:
         return jsonify({"error": error}), 400
 
@@ -247,8 +246,7 @@ def _mock_xflow_payload() -> dict:
     }
 
 
-# TODO: Privat funktion
-def validate_payload(payload: object) -> tuple[dict | None, str | None]:
+def _validate_payload(payload: object) -> tuple[dict | None, str | None]:
     """Validate the structure needed to store an incoming XFlow report.
 
     :param payload: The incoming XFlow report payload to validate.
@@ -273,12 +271,12 @@ def validate_payload(payload: object) -> tuple[dict | None, str | None]:
 
     report_data = {}
 
-    for section_name in SECTIONS:
+    for section_name in _SECTIONS:
         section = payload.get(section_name)
         if not isinstance(section, dict):
             return None, f"Invalid {section_name}"
 
-        for field in LIST_FIELDS[section_name]:
+        for field in _LIST_FIELDS[section_name]:
             rows = section.get(field)
             if not isinstance(rows, list) or not all(
                 isinstance(row, dict) for row in rows

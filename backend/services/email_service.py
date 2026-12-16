@@ -4,9 +4,10 @@ from html import escape
 from flask import current_app
 from rkdigi.email_handling import EmailSender
 
+from datetime import date
 
-# TODO: Private
-DANISH_MONTHS = {
+
+_DANISH_MONTHS = {
     1: "januar",
     2: "februar",
     3: "marts",
@@ -31,25 +32,47 @@ class AssetEmailService:
         )
 
     @staticmethod
-    # TODO: Mangler doc strings
-    def _format_danish_date(date, include_year=True):
-        month = DANISH_MONTHS[date.month]
+    def _format_danish_date(date_value: date, include_year: bool = True) -> str:
+        """
+        Format a date in Danish style, optionally including the year.
+
+        :param date_value: The date to format.
+        :param include_year: Whether to include the year in the formatted date.
+        :return: The formatted date string.
+        """
+        month = _DANISH_MONTHS[date_value.month]
 
         if include_year:
-            return f"{date.day}. {month} {date.year}"
+            return f"{date_value.day}. {month} {date_value.year}"
 
-        return f"{date.day}. {month}"
+        return f"{date_value.day}. {month}"
 
     @staticmethod
-    # TODO: Mangler doc strings
-    def _format_amount(value):
+    def _format_amount(value: float | None) -> str:
+        """
+        Format a numeric value as a string with thousands separator.
+
+        :param value: The numeric value to format.
+        :return: The formatted string.
+        """
         if value is None:
             return "0"
 
         return f"{value:,.0f}".replace(",", ".")
 
-    # TODO: Mangler doc strings
-    def _build_asset_table(self, assets, profit_center, fiscal_year):
+    def _build_asset_table(
+            self,
+            assets: list[object],
+            profit_center: str,
+            fiscal_year: int) -> str:
+        """
+        Build the HTML table for the asset register.
+
+        :param assets: The list of asset objects to include in the table.
+        :param profit_center: The profit center associated with the assets.
+        :param fiscal_year: The fiscal year for the asset register.
+        :return: The HTML string representing the asset table.
+        """
         rows = []
 
         for asset in assets:
@@ -68,7 +91,7 @@ class AssetEmailService:
                     <td>{escape(str(asset.description or ""))}</td>
                     <td>{escape(str(asset.supplementary_information or ""))}</td>
                     <td style="text-align:right;">
-                        {self._format_amount(asset.book_value)}  # TODO: Kald funktioner med parameter
+                        {self._format_amount(value=asset.book_value)}
                     </td>
                     <td style="text-align:center;">
                         {escape(str(acquisition_year))}
@@ -109,18 +132,25 @@ class AssetEmailService:
 
     def build_email(
             self,
-            recipient_name,
-            profit_center,
-            fiscal_year,
-            deadline,
-            assets,
-    ):
-        """Build the annual asset maintenance email."""
+            recipient_name: str,
+            profit_center: str,
+            fiscal_year: int,
+            deadline: date,
+            assets: list[object],
+    ) -> str:
+        """
+        Build the annual asset maintenance email.
 
-        deadline_text = self._format_danish_date(deadline)  # TODO: Kald funktioner med parameter
+        :recipient_name: The name of the email recipient.
+        :profit_center: The profit center associated with the assets.
+        :fiscal_year: The fiscal year for which the email is being sent.
+        :deadline: The deadline for submitting the asset information.
+        :assets: The list of asset objects to be included in the email.
+        """
+        deadline_text = self._format_danish_date(deadline=deadline)
         deadline_short = self._format_danish_date(
-            deadline,
-            include_year=False,  # TODO: Kald funktioner med parameter
+            deadline=deadline,
+            include_year=False,
         )
 
         # Singular/plural wording
@@ -277,13 +307,13 @@ class AssetEmailService:
 
     def send_report_email(
             self,
-            recipient,
-            recipient_name,
-            profit_center,
-            fiscal_year,
-            deadline,
-            assets,
-    ):
+            recipient: str,
+            recipient_name: str,
+            profit_center: str,
+            fiscal_year: int,
+            deadline: date,
+            assets: list[object],
+    ) -> None:
         """
         Send a report email to the specified recipient.
 

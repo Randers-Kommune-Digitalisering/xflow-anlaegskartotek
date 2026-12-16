@@ -119,12 +119,12 @@ def import_asset_register(
             department = None
 
             if profit_center:
-                department = get_or_create_department(
+                department = _get_or_create_department(
                     session=session,
                     profit_center_text=profit_center,
                 )
 
-                synchronize_contacts(
+                _synchronize_contacts(
                     session=session,
                     department=department,
                     names=asset_data["names"],
@@ -155,6 +155,7 @@ def import_asset_register(
             session.add(imported_asset)
             if department is not None:
                 department_ids.add(department.id)
+
             imported_rows += 1
 
         except Exception as exc:
@@ -261,8 +262,7 @@ def activate_asset_import(
 # ============================================================
 # VALUE HELPERS
 # ============================================================
-# TODO: Privat funktion
-def clean_value(value: str | None) -> str | None:
+def _clean_value(value: str | None) -> str | None:
     """Convert Excel values into clean strings.
 
     :param value: The value to clean.
@@ -279,8 +279,7 @@ def clean_value(value: str | None) -> str | None:
     return value
 
 
-# TODO: Private funktion
-def parse_decimal(value: str | int | float | Decimal | None) -> Decimal | None:
+def _parse_decimal(value: str | int | float | Decimal | None) -> Decimal | None:
     """Convert Danish monetary values to Decimal.
 
     :param value: The value to convert.
@@ -306,8 +305,7 @@ def parse_decimal(value: str | int | float | Decimal | None) -> Decimal | None:
         ) from exc
 
 
-# TODO: Privat funktion
-def parse_date(value: str | datetime.date | datetime.datetime | None) -> datetime.date | None:
+def _parse_date(value: str | datetime.date | datetime.datetime | None) -> datetime.date | None:
     """Convert Excel dates or acquisition years into dates.
 
     :param value: The value to convert.
@@ -347,8 +345,7 @@ def parse_date(value: str | datetime.date | datetime.datetime | None) -> datetim
     raise ValueError(f"Invalid acquisition date: {value}")
 
 
-# TODO: Privat funktion
-def split_emails(value: str | None) -> list[str]:
+def _split_emails(value: str | None) -> list[str]:
     """Split semicolon-separated email addresses.
 
     :param value: The string containing email addresses.
@@ -358,14 +355,13 @@ def split_emails(value: str | None) -> list[str]:
         return []
 
     return list(dict.fromkeys(
-        normalize_email(email)  # TODO: Kald funktion med parameter
+        _normalize_email(email=email)
         for email in str(value).split(";")
         if email.strip()
     ))
 
 
-# TODO: Privat funktion
-def split_names(value: str | None) -> list[str]:
+def _split_names(value: str | None) -> list[str]:
     """Split names separated by 'og'.
 
     :param value: The string containing names.
@@ -389,8 +385,7 @@ def split_names(value: str | None) -> list[str]:
 # DEPARTMENT MANAGEMENT
 # ============================================================
 
-# TODO: Privat funktion
-def get_or_create_department(
+def _get_or_create_department(
     session: Session,
     profit_center_text: str,
 ) -> Department:
@@ -423,8 +418,7 @@ def get_or_create_department(
 # ============================================================
 # CONTACT PERSON MANAGEMENT
 # ============================================================
-# TODO: Privat funktion
-def synchronize_contacts(
+def _synchronize_contacts(
     session: Session,
     department: Department,
     names: list[str],
@@ -471,7 +465,7 @@ def get_or_create_contact_person(
     :arg email: The email of the contact person.
     :returns: The found or created ContactPerson instance.
     """
-    email = normalize_email(email)  # TODO: Kald funktion med parameter
+    email = _normalize_email(email=email)
 
     contact = session.execute(
         select(ContactPerson).where(
@@ -607,8 +601,8 @@ def read_excel(file_path: str) -> list[dict]:
 
                 return row[index]
 
-            asset_number = normalize_asset_number(  # TODO: Kald funktion med parameter
-                get_value("Anlægsnr."),
+            asset_number = _normalize_asset_number(
+                get_value(header="Anlægsnr."),
             )
 
             if not asset_number:
@@ -616,32 +610,32 @@ def read_excel(file_path: str) -> list[dict]:
 
             assets.append({
                 "asset_number": asset_number,
-                "institution_type": clean_value(  # TODO: Kald funktion med parameter
-                    get_value("Inst.type"),
+                "institution_type": _clean_value(
+                    value=get_value(header="Inst.type"),
                 ),
-                "category": clean_value(  # TODO: Kald funktion med parameter
-                    get_value("Kategori"),
+                "category": _clean_value(
+                    value=get_value(header="Kategori"),
                 ),
-                "profit_center": clean_value(  # TODO: Kald funktion med parameter
-                    get_value("Profitcenter"),
+                "profit_center": _clean_value(
+                    value=get_value(header="Profitcenter"),
                 ),
-                "description": clean_value(  # TODO: Kald funktion med parameter
-                    get_value("Betegnelse"),
+                "description": _clean_value(
+                    value=get_value(header="Betegnelse"),
                 ),
-                "supplementary_information": clean_value(  # TODO: Kald funktion med parameter
-                    get_value("Supplerende oplysninger"),
+                "supplementary_information": _clean_value(
+                    value=get_value(header="Supplerende oplysninger"),
                 ),
-                "book_value": parse_decimal(  # TODO: Kald funktion med parameter
-                    get_value("Bogført værdi"),
+                "book_value": _parse_decimal(
+                    value=get_value(header="Bogført værdi"),
                 ),
-                "emails": split_emails(  # TODO: Kald funktion med parameter
-                    get_value("Ansvarlig mail"),
+                "emails": _split_emails(
+                    value=get_value(header="Ansvarlig mail"),
                 ),
-                "names": split_names(  # TODO: Kald funktion med parameter
-                    get_value("Ansvarlig navn"),
+                "names": _split_names(
+                    value=get_value(header="Ansvarlig navn"),
                 ),
-                "acquisition_date": parse_date(  # TODO: Kald funktion med parameter
-                    get_value("Ansk.dato"),
+                "acquisition_date": _parse_date(
+                    value=get_value(header="Ansk.dato"),
                 ),
                 "source_row": row_number,
             })
@@ -652,8 +646,7 @@ def read_excel(file_path: str) -> list[dict]:
         workbook.close()
 
 
-# TODO: Privat funktion
-def normalize_email(email: str) -> str:
+def _normalize_email(email: str) -> str:
     """Normalize an email address.
 
     :param email: The email address to normalize.
@@ -662,8 +655,7 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
-# TODO: Privat funktion
-def normalize_asset_number(value: str | float | None) -> str | None:
+def _normalize_asset_number(value: str | float | None) -> str | None:
     """Normalize asset numbers without losing leading zeroes.
 
     :param value: The asset number to normalize.
