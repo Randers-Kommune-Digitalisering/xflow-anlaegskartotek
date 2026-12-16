@@ -54,7 +54,7 @@ RoundStatusType = Enum(
 
 
 class HandlingMethod(str, enum.Enum):
-    """How a department submits its changes."""
+    """Submission method; MANUAL means method has not been chosen yet."""
 
     XFLOW = "xflow"
     MEETING = "meeting"
@@ -481,7 +481,7 @@ class RoundDepartment(Base):
     handling_method = Column(
         HandlingMethodType,
         nullable=False,
-        default=HandlingMethod.XFLOW,
+        default=HandlingMethod.MANUAL,
     )
 
     status = Column(

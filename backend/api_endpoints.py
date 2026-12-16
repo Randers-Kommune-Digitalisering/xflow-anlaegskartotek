@@ -3,6 +3,10 @@
 from flask import Blueprint, Response
 
 from controllers.admin_controllers import send_xflow_invitations
+from controllers.department_controllers import (
+    list_round_departments,
+    update_round_department_handling_method,
+)
 from controllers.import_controllers import (
     activate_import,
     list_asset_imports,
@@ -23,6 +27,28 @@ api = Blueprint("xflow_anlaeg", __name__, url_prefix="/api")
 def list_annual_rounds_endpoint() -> tuple[Response, int]:
     """Return annual rounds."""
     return list_annual_rounds()
+
+@api.get("/annual-rounds/<int:annual_round_id>/departments")
+def list_round_departments_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """List centers for an annual round."""
+    return list_round_departments(annual_round_id=annual_round_id)
+
+
+@api.patch(
+    "/annual-rounds/<int:annual_round_id>/departments/"
+    "<int:round_department_id>/handling-method",
+)
+def update_round_department_handling_method_endpoint(
+    annual_round_id: int,
+    round_department_id: int,
+) -> tuple[Response, int]:
+    """Update a center's handling method."""
+    return update_round_department_handling_method(
+        annual_round_id=annual_round_id,
+        round_department_id=round_department_id,
+    )
 
 
 @api.get("/xflow-reports/<int:report_id>/department-choices")

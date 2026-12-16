@@ -31,6 +31,13 @@ const activatingImportId = ref(null)
 const activationMessage = ref('')
 const activationError = ref('')
 
+const roundDepartments = ref([])
+const departmentsLoading = ref(false)
+const departmentsError = ref('')
+const savingDepartmentId = ref(null)
+const departmentMessage = ref('')
+const departmentError = ref('')
+
 async function loadImports(round) {
   selectedRound.value = round
   imports.value = []
@@ -55,6 +62,87 @@ async function loadImports(round) {
     importsError.value = 'Kunne ikke hente imports for dette regnskabsår.'
   } finally {
     importsLoading.value = false
+  }
+}
+
+async function loadRoundDepartments(round) {
+  departmentsLoading.value = true
+  departmentsError.value = ''
+
+  try {
+    const response = await fetch(
+      `/api/annual-rounds/${round.id}/departments`,
+    )
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`)
+    }
+
+    const result = await response.json()
+    roundDepartments.value = result.departments
+  } catch (error) {
+    console.error('Kunne ikke hente afdelinger: ', error)
+    departmentsError.value = 'Kunne ikke hente afdelinger for regnskabsåret.'
+  } finally {
+    departmentsLoading.value = false
+  }
+}
+
+async function loadRoundDetails(round) {
+  departmentMessage.value = ''
+  departmentError.value = ''
+
+  await Promise.all([
+    loadImports(round),
+    loadRoundDepartments(round),
+  ])
+}
+
+async function saveHandlingMethod(roundDepartment, methodValue) {
+  const round = selectedRound.value
+  const previousMethod = roundDepartment.handling_method
+
+  if (
+    !round ||
+    savingDepartmentId.value !== null ||
+    methodValue === previousMethod
+  ) {
+    return
+  }
+
+  savingDepartmentId.value = roundDepartment.round_department_id
+  departmentMessage.value = ''
+  departmentError.value = ''
+  roundDepartment.handling_method = methodValue
+
+  try {
+    const response = await fetch(
+      `/api/annual-rounds/${round.id}/departments/` +
+      `${roundDepartment.round_department_id}/handling-method`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ handling_method: methodValue}),
+      },
+    )
+
+    const result = await response.json()
+
+    if (!response.ok) {
+      throw new Error(result.error ?? `HTTP ${response.status}`)
+    }
+
+    roundDepartment.handling_method = result.handling_method
+    departmentMessage.value = `Valget for ${roundDepartment.name} er gemt.`
+  } catch (error) {
+    console.error('Kunne ikke gemme afdelingens håndteringsmetode: ', error)
+    roundDepartment.handling_method = previousMethod
+    departmentError.value =
+      error instanceof Error ? error.message : 'Kunne ikke gemme valget.'
+  } finally {
+    savingDepartmentId.value = null
   }
 }
 
@@ -207,15 +295,54 @@ onMounted(loadAnnualRounds)
           <td>
             <button
               :disabled="importsLoading || uploading"
-              @click="loadImports(round)"
+              @click="loadRoundDetails(round)"
             >
-              Vis imports
+              Vis detaljer
             </button>
           </td>
         </tr>
       </tbody>
     </table>
     <section v-if="selectedRound">
+      <h2>Afdelinger - {{ selectedRound.name }}</h2>
+
+      <p v-if="departmentsLoading">Henter afdelinger...</p>
+      <p v-else-if="departmentsError">{{ departmentsError }}</p>
+      <p v-else-if="roundDepartments.length === 0">
+        Der er ingen afdelinger for dette regnskabsår.</p>
+      
+      <table v-else>
+        <thead>
+          <tr>
+            <th>Afdeling</th>
+            <th>Håndteringsmetode</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="roundDepartment in roundDepartments"
+            :key="roundDepartment.round_department_id"
+          >
+            <td>{{ roundDepartment.name }}</td>
+            <td>
+              <select
+                :value="roundDepartment.handling_method"
+                :disabled="savingDepartmentId !== null"
+                @change="
+                  saveHandlingMethod(roundDepartment, $event.target.value)"
+              >
+                <option value="manual">Afventer valg</option>
+                <option value="xflow">Mail</option>
+                <option value="meeting">Møde</option>
+              </select>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p v-if="departmentMessage" role="status">{{ departmentMessage }}</p>
+      <p v-if="departmentError" role="alert">{{ departmentError }}</p>
+
       <h2>Imports - {{ selectedRound.name }}</h2>
 
       <form class="upload-form" @submit.prevent="uploadSelectedFile">
