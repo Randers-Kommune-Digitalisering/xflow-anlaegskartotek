@@ -27,6 +27,10 @@ const uploading = ref(false)
 const uploadMessage = ref('')
 const uploadError = ref('')
 
+const activatingImportId = ref(null)
+const activationMessage = ref('')
+const activationError = ref('')
+
 async function loadImports(round) {
   selectedRound.value = round
   imports.value = []
@@ -132,6 +136,45 @@ async function uploadSelectedFile() {
   }
 }
 
+async function activateImport(assetImport) {
+  const round = selectedRound.value
+
+  if (
+    !round ||
+    assetImport.status !== 'completed' ||
+    assetImport.id === activeImportId.value
+  ) {
+    return
+  }
+
+  activatingImportId.value = assetImport.id
+  activationMessage.value = ''
+  activationError.value = ''
+
+  try {
+    const response = await fetch(
+      `/api/annual-rounds/${round.id}/imports/${assetImport.id}/activate`,
+      { method: 'POST' },
+    )
+
+    const result = await response.json()
+
+    if (!response.ok) {
+      throw new Error(result.error ?? `HTTP ${response.status}`)
+    }
+
+    activeImportId.value = result.active_import_id
+    activationMessage.value = 'Importen er nu aktiv.'
+    await loadImports(round)
+  } catch (error) {
+    console.error('Kunne ikke aktivere import: ', error)
+    activationError.value =
+      error instanceof Error ? error.message : 'Kunne ikke aktivere importen.'
+  } finally {
+    activatingImportId.value = null
+  }
+}
+
 onMounted(loadAnnualRounds)
 </script>
 
@@ -191,7 +234,8 @@ onMounted(loadAnnualRounds)
           {{ uploading ? 'Uploader og importerer ...' : 'Upload og importer' }}
         </button>
       </form>
-
+      <p v-if="activationMessage" role="status">{{ activationMessage }}</p>
+      <p v-if="activationError" role="alert">{{activationError}}</p>
       <p v-if="uploadMessage" role="status">{{ uploadMessage }}</p>
       <p v-if="uploadError" role="alert">{{ uploadError }}</p>
       <p v-if="importsLoading">Henter imports...</p>
@@ -206,6 +250,7 @@ onMounted(loadAnnualRounds)
             <th>Importerede rækker</th>
             <th>Umatchede rækker</th>
             <th>Aktiv import</th>
+            <th>Handling</th>
           </tr>
         </thead>
         <tbody>
@@ -216,7 +261,25 @@ onMounted(loadAnnualRounds)
             </td>
             <td>{{ assetImport.imported_rows }} / {{ assetImport.total_rows }}</td>
             <td>{{ assetImport.unmatched_rows }}</td>
-            <td>{{ assetImport.id === activeImportId ? 'Ja' : '-' }}</td>
+            <td>{{ assetImport.id === activeImportId ? 'Ja' : '—' }}</td>
+            <td>
+              <button
+                :disabled="
+                  assetImport.status !== 'completed' ||
+                  assetImport.id === activeImportId ||
+                  activatingImportId !== null
+                "
+                @click="activateImport(assetImport)"
+              >
+                {{
+                  assetImport.id === activeImportId
+                    ? 'Aktiv'
+                    : activatingImportId === assetImport.id
+                      ? 'Aktiverer …'
+                      : 'Aktivér'
+                }}
+              </button>
+            </td>
           </tr>
         </tbody>
       </table>
