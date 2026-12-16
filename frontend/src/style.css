@@ -99,3 +99,28 @@ button:disabled {
   cursor: wait;
   opacity: 0.6;
 }
+
+.upload-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.upload-form label {
+  font-weight: 600;
+}
+
+.upload-form input[type="file"] {
+  max-width: 100%;
+  font: inherit;
+}
+
+p[role="status"] {
+  color: #17633a;
+}
+
+p[role="alert"] {
+  color: #a32121;
+}

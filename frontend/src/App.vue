@@ -21,6 +21,12 @@ const importStatusLabels = {
   failed: 'Fejlet'
 }
 
+const selectedFile = ref(null)
+const fileInput = ref(null)
+const uploading = ref(false)
+const uploadMessage = ref('')
+const uploadError = ref('')
+
 async function loadImports(round) {
   selectedRound.value = round
   imports.value = []
@@ -66,6 +72,66 @@ async function loadAnnualRounds() {
   }
 }
 
+function handleFileChange(event) {
+  selectedFile.value = event.target.files?.[0] ?? null
+  uploadMessage.value = ''
+  uploadError.value = ''
+}
+
+async function uploadSelectedFile() {
+  const round = selectedRound.value
+  const file = selectedFile.value
+
+  if (!round || !file) return
+
+  if (!file.name.toLowerCase().endsWith('.xlsx')) {
+    uploadError.value = "Vælg en .xlsx-fil"
+    return
+  }
+
+  const formData = new FormData()
+  formData.append('file', file)
+
+  uploading.value = true
+  uploadMessage.value = ''
+  uploadError.value = ''
+
+  try {
+    const response = await fetch(
+      `/api/annual-rounds/${round.id}/imports`,
+      {
+        method: 'POST',
+        body: formData,
+      },
+    )
+
+    const result = await response.json()
+
+    if (!response.ok) {
+      throw new Error(result.error ?? `HTTP ${response.status}`)
+    }
+
+    const status = importStatusLabels[result.status] ?? result.status
+    uploadMessage.value =
+      `Filen er behandled: ${status}. ` +
+      `${result.imported_rows} af ${result.total_rows} rækker importeret, ` +
+      `${result.unmatched_rows} umatchede, ${result.error_count} fejl.`
+
+    selectedFile.value = null
+    if (fileInput.value) fileInput.value.value = ''
+
+    await loadImports(round)
+  } catch (error) {
+    console.error('Upload af anlægsregister mislykkedes: ', error)
+    uploadError.value = 
+      error instanceof Error
+        ? error.message
+        : `Upload af anlægsregister mislykkedes.`
+  } finally {
+    uploading.value = false
+  }
+}
+
 onMounted(loadAnnualRounds)
 </script>
 
@@ -97,7 +163,7 @@ onMounted(loadAnnualRounds)
           <td>{{ statusLabels[round.status] ?? round.status }}</td>
           <td>
             <button
-              :disabled="importsLoading"
+              :disabled="importsLoading || uploading"
               @click="loadImports(round)"
             >
               Vis imports
@@ -109,6 +175,25 @@ onMounted(loadAnnualRounds)
     <section v-if="selectedRound">
       <h2>Imports - {{ selectedRound.name }}</h2>
 
+      <form class="upload-form" @submit.prevent="uploadSelectedFile">
+        <label for="asset-register">Anlægsregister (.xlsx)</label>
+        <input
+          id="asset_register"
+          ref="fileInput"
+          type="file"
+          accept=".xlsx"
+          @change="handleFileChange"
+        >
+        <button
+          type="submit"
+          :disabled="!selectedFile || uploading || importsLoading"
+        >
+          {{ uploading ? 'Uploader og importerer ...' : 'Upload og importer' }}
+        </button>
+      </form>
+
+      <p v-if="uploadMessage" role="status">{{ uploadMessage }}</p>
+      <p v-if="uploadError" role="alert">{{ uploadError }}</p>
       <p v-if="importsLoading">Henter imports...</p>
       <p v-else-if="importsError">{{ importsError }}</p>
       <p v-else-if="imports.length === 0">Der er ingen imports for dette regnskabsår.</p>
