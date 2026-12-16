@@ -12,7 +12,10 @@ from controllers.import_controllers import (
     list_asset_imports,
     upload_asset_import,
 )
-from controllers.review_controllers import download_approved_changes
+from controllers.review_controllers import (
+    download_approved_changes,
+    list_round_changes,
+)
 from controllers.submission_controllers import confirm_report
 from controllers.xflow_controller import (
     list_annual_rounds,
@@ -27,6 +30,7 @@ api = Blueprint("xflow_anlaeg", __name__, url_prefix="/api")
 def list_annual_rounds_endpoint() -> tuple[Response, int]:
     """Return annual rounds."""
     return list_annual_rounds()
+
 
 @api.get("/annual-rounds/<int:annual_round_id>/departments")
 def list_round_departments_endpoint(
@@ -95,6 +99,14 @@ def activate_import_endpoint(
         annual_round_id=annual_round_id,
         asset_import_id=asset_import_id,
     )
+
+
+@api.get("/annual-rounds/<int:annual_round_id>/reported-changes")
+def list_round_changes_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """List reported changes for an annual round."""
+    return list_round_changes(annual_round_id=annual_round_id)
 
 
 @api.get("/annual-rounds/<int:annual_round_id>/approved-changes.xlsx")
