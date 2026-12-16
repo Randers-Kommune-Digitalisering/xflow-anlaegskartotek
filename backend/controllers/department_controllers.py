@@ -4,7 +4,13 @@ from flask import Response, jsonify, request
 from sqlalchemy import select
 
 from database import get_database_manager
-from models import AnnualRound, Department, HandlingMethod, RoundDepartment
+from models import (
+    AnnualRound,
+    Department,
+    DepartmentStatus,
+    HandlingMethod,
+    RoundDepartment,
+)
 
 
 def list_round_departments(annual_round_id: int) -> tuple[Response, int]:
@@ -37,7 +43,42 @@ def list_round_departments(annual_round_id: int) -> tuple[Response, int]:
                 }
                 for round_department, center_name in rows
             ],
+            "overview": _department_overview([
+                round_department
+                for round_department, _ in rows
+            ]),
         }), 200
+
+
+def _department_overview(
+        round_departments: list[RoundDepartment],
+) -> dict[str, int]:
+    """Count departments by their progress through an annual round.
+
+    :param round_departments: Departments participating in the round.
+    :return: Department counts for the round overview.
+    """
+    return {
+        "total": len(round_departments),
+        "completed": sum(
+            department.status == DepartmentStatus.COMPLETED
+            for department in round_departments
+        ),
+        "awaiting_approval": sum(
+            department.status in (
+                DepartmentStatus.ANSWERED,
+                DepartmentStatus.UNDER_REVIEW,
+            )
+            for department in round_departments
+        ),
+        "missing_submission": sum(
+            department.status in (
+                DepartmentStatus.PENDING,
+                DepartmentStatus.SENT,
+            )
+            for department in round_departments
+        ),
+    }
 
 
 def update_round_department_handling_method(

@@ -80,6 +80,33 @@ h2 {
   font-size: 22px;
 }
 
+.department-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 24px;
+}
+
+.department-overview__card {
+  padding: 16px;
+  border: 1px solid #e3e9ef;
+  border-radius: 9px;
+  background: #f7fafc;
+}
+
+.department-overview__card dt {
+  color: #526579;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.department-overview__card dd {
+  margin: 8px 0 0;
+  color: #17466b;
+  font-size: 28px;
+  font-weight: 700;
+}
+
 button {
   padding: 8px 12px;
   border: 0;
@@ -136,4 +163,108 @@ select {
 
 select:disabled {
   opacity: 0.6;
+}
+
+.app-shell > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px max(16px, calc((100% - 1000px) / 2));
+  background: #17466b;
+}
+
+.app-shell > header h1 {
+  margin: 0;
+  color: #fff;
+  font-size: 22px;
+  white-space: nowrap;
+}
+
+.app-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-navigation__link {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 13px;
+  border-radius: 7px;
+  color: #e6eff6;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.app-navigation__link:hover {
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+}
+
+.app-navigation__link.router-link-active {
+  background: #fff;
+  color: #17466b;
+}
+
+.app-navigation__link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.round-navigation {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 24px;
+  border-bottom: 1px solid #d8e1e9;
+}
+
+.round-navigation__link {
+  display: inline-flex;
+  align-items: center;
+  padding: 11px 16px;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  color: #526579;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.round-navigation__link:hover {
+  background: #edf3f8;
+  color: #17466b;
+}
+
+.round-navigation__link.router-link-active {
+  border-bottom-color: #17466b;
+  background: #edf3f8;
+  color: #17466b;
+}
+
+.round-navigation__link:focus-visible {
+  outline: 2px solid #17466b;
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .app-shell > header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 800px) {
+  .department-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 450px) {
+  .department-overview {
+    grid-template-columns: 1fr;
+  }
 }
