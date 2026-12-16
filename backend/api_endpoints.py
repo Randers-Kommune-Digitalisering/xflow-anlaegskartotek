@@ -1,0 +1,85 @@
+"""Expose asset register HTTP endpoints through one blueprint."""
+
+from flask import Blueprint, Response
+
+from controllers.admin_controllers import send_xflow_invitations
+from controllers.import_controllers import (
+    activate_import,
+    list_asset_imports,
+    upload_asset_import,
+)
+from controllers.review_controllers import download_approved_changes
+from controllers.submission_controllers import confirm_report
+from controllers.xflow_controller import (
+    list_annual_rounds,
+    list_department_choices,
+    receive_xflow_report,
+)
+
+api = Blueprint("xflow_anlaeg", __name__, url_prefix="/api")
+
+
+@api.get("/annual-rounds")
+def list_annual_rounds_endpoint() -> tuple[Response, int]:
+    """Return annual rounds."""
+    return list_annual_rounds()
+
+
+@api.get("/xflow-reports/<int:report_id>/department-choices")
+def list_department_choices_endpoint(report_id: int) -> tuple[Response, int]:
+    """Return department choices for a report."""
+    return list_department_choices(report_id=report_id)
+
+
+@api.post("/xflow-anlaeg")
+def receive_xflow_report_endpoint() -> tuple[Response, int]:
+    """Receive an XFlow asset report."""
+    return receive_xflow_report()
+
+
+@api.post("/annual-rounds/<int:annual_round_id>/xflow-invitations")
+def send_xflow_invitations_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """Send invitations for an annual round."""
+    return send_xflow_invitations(annual_round_id=annual_round_id)
+
+
+@api.post("/annual-rounds/<int:annual_round_id>/imports")
+def upload_asset_import_endpoint(annual_round_id: int) -> tuple[Response, int]:
+    """Upload an asset register."""
+    return upload_asset_import(annual_round_id=annual_round_id)
+
+
+@api.get("/annual-rounds/<int:annual_round_id>/imports")
+def list_asset_imports_endpoint(annual_round_id: int) -> tuple[Response, int]:
+    """List asset imports for an annual round."""
+    return list_asset_imports(annual_round_id=annual_round_id)
+
+
+@api.post(
+    "/annual-rounds/<int:annual_round_id>/imports/<int:asset_import_id>/activate",
+)
+def activate_import_endpoint(
+    annual_round_id: int,
+    asset_import_id: int,
+) -> tuple[Response, int]:
+    """Activate a completed asset import."""
+    return activate_import(
+        annual_round_id=annual_round_id,
+        asset_import_id=asset_import_id,
+    )
+
+
+@api.get("/annual-rounds/<int:annual_round_id>/approved-changes.xlsx")
+def download_approved_changes_endpoint(
+    annual_round_id: int,
+) -> Response | tuple[Response, int]:
+    """Download approved changes for an annual round."""
+    return download_approved_changes(annual_round_id=annual_round_id)
+
+
+@api.post("/xflow-reports/<int:report_id>/confirm")
+def confirm_report_endpoint(report_id: int) -> tuple[Response, int]:
+    """Confirm an incoming XFlow report."""
+    return confirm_report(report_id=report_id)

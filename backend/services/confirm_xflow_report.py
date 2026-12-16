@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import (
+from models import (
     ChangeType,
     DepartmentStatus,
     IncomingXflowReport,
@@ -20,7 +20,7 @@ from app.models import (
 
 
 # Section, list name, type, accepted field prefixes, category.
-CHANGE_FIELDS = (
+_CHANGE_FIELDS = (
     (
         "grunde_og_bygninger", "nyanskaffet_ejendom",
         ChangeType.ACQUISITION,
@@ -75,7 +75,7 @@ def confirm_xflow_report(
         round_department_id: int,
 ) -> Submission:
     """Attach a report and all its changes to a selected department.
-    
+
     :param session: Session owned by the caller.
     :param report_id: Incoming XFlow report ID.
     :param round_department_id: Employee-selected department in the round
@@ -105,7 +105,7 @@ def confirm_xflow_report(
         raise ValueError("Department does not belong to this annual round")
 
     # Validate all rows before creating any submission or change.
-    changes = _make_changes(report.report_data)
+    changes = _make_changes(report_data=report.report_data)
 
     submission = Submission(
         round_department_id=round_department.id,
@@ -134,6 +134,14 @@ def confirm_xflow_report(
 
 
 def _date(row: dict, key: str) -> datetime.date | None:
+    """
+    Parse a date from a row.
+
+    :param row: Dictionary containing the row data.
+    :param key: Key to extract the date from
+    :return: Parsed date or None if not available.
+    :raises ValueError: if the date format is invalid.
+    """
     value = _text(row, key)
     if value is None:
         return None
@@ -148,10 +156,18 @@ def _date(row: dict, key: str) -> datetime.date | None:
 
 
 def _amount(row: dict, key: str) -> Decimal | None:
+    """
+    Parse an asset amount price from a row.
+
+    :param row: Dictionary containing the row data.
+    :param key: Key to extract the amount from.
+    :return: Parsed amount as Decimal or None if not available.
+    :raises ValueError: if the amount format is invalid.
+    """
     raw = row.get(key)
     if raw is None or raw == "":
         return None
-    
+
     if isinstance(raw, bool) or not isinstance(raw, (str, int, float)):
         raise ValueError(f"Invalid {key}")
 
@@ -184,12 +200,19 @@ def _amount(row: dict, key: str) -> Decimal | None:
 
 
 def _make_changes(report_data: dict) -> list[ReportedChange]:
+    """
+    Generate a list of reported changes from the report data.
+
+    :param report_data: Dictionary containing the report data.
+    :return: List of ReportedChange objects.
+    :raises ValueError: If the report data format is invalid.
+    """
     if not isinstance(report_data, dict):
         raise ValueError("Invalid report data")
 
     changes = []
 
-    for section_name, list_name, change_type, prefixes, category in CHANGE_FIELDS:
+    for section_name, list_name, change_type, prefixes, category in _CHANGE_FIELDS:
         section = report_data.get(section_name)
         if not isinstance(section, dict):
             raise ValueError(f"Invalid section: {section_name}")
@@ -202,16 +225,16 @@ def _make_changes(report_data: dict) -> list[ReportedChange]:
             if not isinstance(row, dict):
                 raise ValueError(f"Invalid row in {section_name}.{list_name}")
 
-            prefix = _prefix(row, prefixes)
+            prefix = _prefix(row=row, prefixes=prefixes)
             is_lease = section_name == "leasingaftaler"
             notes = [category]
 
             if is_lease:
-                remark = _text(row, f"{prefix}bemaerkninger")
+                remark = _text(row=row, key=f"{prefix}bemaerkninger")
                 if remark:
                     notes.append(remark)
             elif section_name in ("tekniske_anlaeg", "inventar"):
-                year = _text(row, f"{prefix}aargang")
+                year = _text(row=row, key=f"{prefix}aargang")
                 if year:
                     notes.append(f"Årgang: {year}")
 
@@ -219,25 +242,25 @@ def _make_changes(report_data: dict) -> list[ReportedChange]:
                 ReportedChange(
                     change_type=change_type,
                     description=_text(
-                        row,
-                        f"{prefix}beskrivelse",
+                        row=row,
+                        key=f"{prefix}beskrivelse",
                         required=True,
                     ),
                     voucher_number=(
                         None if is_lease
                         else _text(
-                            row,
-                            f"{prefix}bilagsnr",
+                            row=row,
+                            key=f"{prefix}bilagsnr",
                             max_length=100,
                         )
                     ),
                     change_date=(
                         None if is_lease
-                        else _date(row, f"{prefix}dato")
+                        else _date(row=row, key=f"{prefix}dato")
                     ),
                     amount=(
                         None if is_lease
-                        else _amount(row, f"{prefix}pris")
+                        else _amount(row=row, key=f"{prefix}pris")
                     ),
                     notes="\n".join(notes),
                 ),
@@ -247,6 +270,14 @@ def _make_changes(report_data: dict) -> list[ReportedChange]:
 
 
 def _prefix(row: dict, prefixes: tuple[str, ...]) -> str:
+    """
+    Determine the prefix for the given row based on the provided prefixes.
+
+    :param row: The row dictionary to determine the prefix from.
+    :param prefixes: A tuple of possible prefixes to check against the row.
+    :returns: The matching prefix.
+    :raises ValueError: If no matching prefix is found or if multiple matches are found.
+    """
     matches = [
         prefix for prefix in prefixes
         if _text(row, f"{prefix}beskrivelse")
@@ -264,6 +295,18 @@ def _text(
         required: bool = False,
         max_length: int | None = None,
 ) -> str | None:
+    """
+    Retrieve and validate a text value from the given row.
+
+    :param row: The row dictionary to retrieve the value from.
+    :param key: The key to look up in the row.
+    :param required: Whether the value is required or not.
+    :param max_length: The maximum allowed length for the value.
+    :returns: The validated text value, or None if not required and not present.
+    :raises ValueError: If the value is required but missing,
+    or if the value exceeds the maximum allowed length.
+
+    """
     value = row.get(key)
 
     if value is None or value == "":

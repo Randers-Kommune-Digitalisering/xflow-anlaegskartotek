@@ -3,7 +3,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Department, IncomingXflowReport, RoundDepartment
+from models import Department, IncomingXflowReport, RoundDepartment
 
 
 def department_choices(

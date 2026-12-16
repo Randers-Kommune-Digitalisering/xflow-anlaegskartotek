@@ -12,7 +12,7 @@ from flask import (
 from prometheus_client import generate_latest
 from rkdigi import DatabaseManager
 
-from app.models import Base
+from models import Base
 from utils.config import get_config_class_path
 from utils.logging import (
     count_error,
@@ -20,27 +20,29 @@ from utils.logging import (
     set_logging_configuration,
 )
 
+from api_endpoints import api
+
 
 def create_app(
     config_object: str = "utils.config.DevConfig",
 ) -> Flask:
     """Create and configure the Flask application."""
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder="../dist", static_url_path="")
     app.config.from_object(config_object)
 
     debug = bool(app.config.get("DEBUG", False))
     set_logging_configuration(debug=debug)
 
     try:
-        db_port = app.config["ASSET_DB_PORT"]
+        db_port = app.config["XFLOW_ANLAEGSKARTOTEK_DB_PORT"]
 
         database_manager = DatabaseManager(
-            profile_name="asset_db",
-            db_type=app.config["ASSET_DB_TYPE"],
-            database=app.config["ASSET_DB_NAME"],
-            username=app.config["ASSET_DB_USERNAME"],
-            password=app.config["ASSET_DB_PASSWORD"],
-            host=app.config["ASSET_DB_HOST"],
+            profile_name=app.config["XFLOW_ANLAEGSKARTOTEK_DB_NAME"],
+            db_type=app.config["XFLOW_ANLAEGSKARTOTEK_DB_TYPE"],
+            database=app.config["XFLOW_ANLAEGSKARTOTEK_DB_NAME"],
+            username=app.config["XFLOW_ANLAEGSKARTOTEK_DB_USERNAME"],
+            password=app.config["XFLOW_ANLAEGSKARTOTEK_DB_PASSWORD"],
+            host=app.config["XFLOW_ANLAEGSKARTOTEK_DB_HOST"],
             port=int(db_port) if db_port else None,
             base_model=Base,
         )
@@ -53,8 +55,12 @@ def create_app(
 
     got_request_exception.connect(_on_request_exception, app)
 
-    from app.routes.xflow_routes import api as xflow_api
-    app.register_blueprint(xflow_api)
+    app.register_blueprint(api)
+
+    @app.get("/")
+    def index() -> Response:
+        """Serve the built Vue application."""
+        return app.send_static_file("index.html")
 
     @app.after_request
     def count_server_errors(response: Response) -> Response:
