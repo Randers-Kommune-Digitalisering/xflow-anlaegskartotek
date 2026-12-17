@@ -219,45 +219,9 @@ EmailStatusType = Enum(
 )
 
 # ============================================================
-# 1. USER
+# 1. DEPARTMENT
 # ============================================================
 
-
-class User(Base):
-    """Application user."""
-
-    __tablename__ = "user"
-
-    id = Column(Integer, primary_key=True)
-
-    username = Column(String(100), nullable=False, unique=True)
-
-    name = Column(String(150), nullable=False)
-
-    email = Column(String(255))
-
-    is_active = Column(
-        Boolean,
-        nullable=False,
-        default=True,
-        server_default="true",
-    )
-
-    created_at = Column(
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-    )
-
-    reviews = relationship(
-        "ChangeReview",
-        back_populates="user",
-    )
-
-
-# ============================================================
-# 2. DEPARTMENT
-# ============================================================
 
 class Department(Base):
     """A decentralized organizational unit."""
@@ -303,7 +267,7 @@ class Department(Base):
 
 
 # ============================================================
-# 3. CONTACT PERSON
+# 2. CONTACT PERSON
 # ============================================================
 
 class ContactPerson(Base):
@@ -338,7 +302,7 @@ class ContactPerson(Base):
 
 
 # ============================================================
-# 4. DEPARTMENT CONTACT
+# 3. DEPARTMENT CONTACT
 # ============================================================
 
 class DepartmentContact(Base):
@@ -393,7 +357,7 @@ class DepartmentContact(Base):
 
 
 # ============================================================
-# 5. ANNUAL ROUND
+# 4. ANNUAL ROUND
 # ============================================================
 
 class AnnualRound(Base):
@@ -455,7 +419,7 @@ class AnnualRound(Base):
 
 
 # ============================================================
-# 6. ROUND DEPARTMENT
+# 5. ROUND DEPARTMENT
 # ============================================================
 
 
@@ -528,7 +492,7 @@ class RoundDepartment(Base):
 
 
 # ============================================================
-# 7. ASSET IMPORT
+# 6. ASSET IMPORT
 # ============================================================
 
 class AssetImport(Base):
@@ -588,7 +552,7 @@ class AssetImport(Base):
     )
 
 # ============================================================
-# 8. IMPORTED ASSET
+# 7. IMPORTED ASSET
 # ============================================================
 
 
@@ -653,7 +617,7 @@ class ImportedAsset(Base):
 
 
 # ============================================================
-# 9. SUBMISSION
+# 8. SUBMISSION
 # ============================================================
 
 class Submission(Base):
@@ -714,7 +678,7 @@ class Submission(Base):
 
 
 # ============================================================
-# 10. REPORTED CHANGE
+# 9. REPORTED CHANGE
 # ============================================================
 
 
@@ -815,7 +779,7 @@ class ReportedChange(Base):
 
 
 # ============================================================
-# 11. CHANGE REVIEW
+# 10. CHANGE REVIEW
 # ============================================================
 
 class ChangeReview(Base):
@@ -841,18 +805,11 @@ class ChangeReview(Base):
         nullable=False,
     )
 
-    user_id = Column(
-        Integer,
-        ForeignKey("user.id"),
-        nullable=True,
-    )
-
-    reviewed_by = Column(
-        String(200),
-        nullable=False,
-    )
-
     comment = Column(Text)
+
+    previous_values = Column(JSON)
+
+    new_values = Column(JSON)
 
     created_at = Column(
         DateTime(timezone=True),
@@ -862,11 +819,6 @@ class ChangeReview(Base):
 
     reported_change = relationship(
         "ReportedChange",
-        back_populates="reviews",
-    )
-
-    user = relationship(
-        "User",
         back_populates="reviews",
     )
 
@@ -887,7 +839,7 @@ class ChangeReview(Base):
 
 
 # ============================================================
-# 12. EMAIL LOG
+# 11. EMAIL LOG
 # ============================================================
 
 class EmailLog(Base):
@@ -942,7 +894,7 @@ class EmailLog(Base):
 
 
 # ============================================================
-# 13. XFLOW REPORT
+# 12. XFLOW REPORT
 # ============================================================
 class IncomingXflowReport(Base):
     """XFlow report awaiting department matching and review."""
@@ -985,4 +937,3 @@ class IncomingXflowReport(Base):
     __table_args__ = (
         Index("ix_incoming_xflow_report_round", "annual_round_id"),
     )
- 

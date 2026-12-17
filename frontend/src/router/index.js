@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import AnnualRoundLayout from '../pages/AnnualRoundLayout.vue'
 import AnnualRoundsPage from '../pages/AnnualRoundsPage.vue'
 import DepartmentsPage from '../pages/DepartmentsPage.vue'
+import DepartmentReviewPage from '../pages/DepartmentReviewPage.vue'
 import ImportsPage from '../pages/ImportsPage.vue'
 import ReportedChangesPage from '../pages/ReportedChangesPage.vue'
 import ExcelExportPage from '../pages/ExcelExportPage.vue'
@@ -26,6 +27,11 @@ const router = createRouter({
           path: 'departments',
           component: DepartmentsPage,
           name: 'annual-round-departments',
+        },
+        {
+          path: 'departments/:roundDepartmentId/review',
+          component: DepartmentReviewPage,
+          name: 'department-review',
         },
         {
           path: 'imports',

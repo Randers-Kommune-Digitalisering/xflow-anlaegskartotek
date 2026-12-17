@@ -157,15 +157,96 @@ watch(() => route.params.roundId, loadImports, { immediate: true })
 <template>
   <section>
     <h2>Imports</h2>
+    <details class="import-requirements">
+      <summary>Krav til Excel-filen</summary>
+      <div class="import-requirements__content">
+        <p>
+          Upload en .xlsx-fil, der indeholder et ark, der hedder <strong>Til script</strong>.
+          Kolonneoverskrifterne skal stå i første række og skrives præcist som
+          nedenfor. Alle kolonner skal findes, men nogle felter må gerne være
+          tomme.
+        </p>
+
+        <div class="import-requirements__table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Kolonne</th>
+                <th>Indhold</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Anlægsnr.</td>
+                <td>Anlægsnummer. Rækker uden anlægsnummer springes over.</td>
+              </tr>
+              <tr>
+                <td>Inst.type</td>
+                <td>Institutionstype.</td>
+              </tr>
+              <tr>
+                <td>Kategori</td>
+                <td>Anlæggets kategori.</td>
+              </tr>
+              <tr>
+                <td>Profitcenter</td>
+                <td>Afdelingens/profitcenterets navn. Brug samme navn på afdelingens rækker.</td>
+              </tr>
+              <tr>
+                <td>Betegnelse</td>
+                <td>Anlæggets betegnelse.</td>
+              </tr>
+              <tr>
+                <td>Supplerende oplysninger</td>
+                <td>Eventuelle ekstra oplysninger om anlægget.</td>
+              </tr>
+              <tr>
+                <td>Bogført værdi</td>
+                <td>Beløb; dansk decimalkomma accepteres.</td>
+              </tr>
+              <tr>
+                <td>Ansvarlig mail</td>
+                <td>
+                  En eller flere mailadresser adskilt med semikolon,
+                  fx <code>anna@kommune.dk;bo@kommune.dk</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>Ansvarlig navn</td>
+                <td>
+                  Navne i samme rækkefølge som mailadresserne og adskilt med
+                  <code>og</code>, fx <code>Anna Jensen og Bo Hansen</code>.
+                  Et enkelt navn kan bruges til alle mailadresser.
+                </td>
+              </tr>
+              <tr>
+                <td>Ansk.dato</td>
+                <td>Anskaffelsesdato eller årstal, fx 15.03.2025 eller 2025.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Sørg for, at navne og mailadresser står i samme rækkefølge. Gentagne
+          anlægsnumre i filen registreres som fejl.
+        </p>
+      </div>
+    </details>
+
     <form class="upload-form" @submit.prevent="uploadSelectedFile">
-      <label for="asset-register">Anlægsregister (.xlsx)</label>
-      <input
-        id="asset_register"
-        ref="fileInput"
-        type="file"
-        accept=".xlsx"
-        @change="handleFileChange"
-      >
+      <label class="file-picker">
+        <input
+          id="asset_register"
+          ref="fileInput"
+          type="file"
+          accept=".xlsx"
+          @change="handleFileChange"
+        >
+        <span>Importér fil</span>
+      </label>
+      <span class="selected-file-name">
+        {{ selectedFile?.name ?? 'Ingen fil valgt' }}
+      </span>
       <button
         type="submit"
         :disabled="!selectedFile || uploading || importsLoading"
@@ -182,46 +263,49 @@ watch(() => route.params.roundId, loadImports, { immediate: true })
     <p v-else-if="importsError">{{ importsError }}</p>
     <p v-else-if="imports.length === 0">Der er ingen imports for dette regnskabsår.</p>
 
-    <table v-else>
-      <thead>
-        <tr>
-          <th>Fil</th>
-          <th>Status</th>
-          <th>Importerede rækker</th>
-          <th>Umatchede rækker</th>
-          <th>Aktiv import</th>
-          <th>Handling</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="assetImport in imports" :key="assetImport.id">
-          <td>{{ assetImport.filename }}</td>
-          <td>
-            {{ importStatusLabels[assetImport.status] ?? assetImport.status }}
-          </td>
-          <td>{{ assetImport.imported_rows }} / {{ assetImport.total_rows }}</td>
-          <td>{{ assetImport.unmatched_rows }}</td>
-          <td>{{ assetImport.id === activeImportId ? 'Ja' : '—' }}</td>
-          <td>
-            <button
-              :disabled="
-                assetImport.status !== 'completed' ||
-                assetImport.id === activeImportId ||
-                activatingImportId !== null
-              "
-              @click="activateImport(assetImport)"
-            >
-              {{
-                assetImport.id === activeImportId
-                  ? 'Aktiv'
-                  : activatingImportId === assetImport.id
-                    ? 'Aktiverer …'
-                    : 'Aktivér'
-              }}
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <template v-else>
+      <h3 class="import-history-heading">Importhistorik og aktivering</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Fil</th>
+            <th>Status</th>
+            <th>Importerede rækker</th>
+            <th>Umatchede rækker</th>
+            <th>Aktiv import</th>
+            <th>Handling</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="assetImport in imports" :key="assetImport.id">
+            <td>{{ assetImport.filename }}</td>
+            <td>
+              {{ importStatusLabels[assetImport.status] ?? assetImport.status }}
+            </td>
+            <td>{{ assetImport.imported_rows }} / {{ assetImport.total_rows }}</td>
+            <td>{{ assetImport.unmatched_rows }}</td>
+            <td>{{ assetImport.id === activeImportId ? 'Ja' : '—' }}</td>
+            <td>
+              <button
+                :disabled="
+                  assetImport.status !== 'completed' ||
+                  assetImport.id === activeImportId ||
+                  activatingImportId !== null
+                "
+                @click="activateImport(assetImport)"
+              >
+                {{
+                  assetImport.id === activeImportId
+                    ? 'Aktiv'
+                    : activatingImportId === assetImport.id
+                      ? 'Aktiverer …'
+                      : 'Aktivér'
+                }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </template>
   </section>
 </template>

@@ -8,6 +8,7 @@ from decimal import Decimal, InvalidOperation
 from models import (
     AnnualRound,
     ApprovalStatus,
+    ChangeReview,
     ChangeType,
     Department,
     ReportedChange,
@@ -163,6 +164,8 @@ def update_reported_change(
     :return: A tuple containing the response and the status code.
     """
     payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Expected a JSON payload"}), 400
 
     try:
         values = _change_values(payload)
@@ -187,16 +190,50 @@ def update_reported_change(
         if change is None:
             return jsonify({"error": "Reported change not found"}), 404
 
+        previous_status = change.approval_status
+        previous_values = _change_snapshot(change)
+
         for field, value in values.items():
             setattr(change, field, value)
 
         change.approval_status = ApprovalStatus.PENDING
+        new_values = _change_snapshot(change)
+
+        session.add(ChangeReview(
+            reported_change_id=change.id,
+            previous_status=previous_status,
+            new_status=ApprovalStatus.PENDING,
+            comment="Rækken blev rettet.",
+            previous_values=previous_values,
+            new_values=new_values,
+        ))
         session.commit()
 
         return jsonify({
             "id": change.id,
             "approval_status": change.approval_status.value,
         }), 200
+
+
+def _change_snapshot(change: ReportedChange) -> dict[str, str | None]:
+    """
+    Return editable change fields in a JSON-serializable format.
+
+    :param change: The reported change to snapshot.
+    :return: A dictionary of editable change fields.
+    """
+    return {
+        "change_type": change.change_type.value,
+        "description": change.description,
+        "voucher_number": change.voucher_number,
+        "change_date": (
+            change.change_date.isoformat()
+            if change.change_date
+            else None
+        ),
+        "amount": str(change.amount) if change.amount is not None else None,
+        "notes": change.notes,
+    }
 
 
 def _change_values(payload: object) -> dict:
@@ -280,3 +317,111 @@ def _change_values(payload: object) -> dict:
         # Excel export uses first line to find the category.
         "notes": f"{category}\n{notes.strip()}".strip(),
     }
+
+
+def review_reported_change(
+        annual_round_id: int,
+        change_id: int,
+) -> tuple[Response, int]:
+    """
+    Update a reported change's review status and save its history.
+    
+    :param annual_round_id: The ID of the annual round.
+    :param change_id: The ID of the reported change.
+    :return: A tuple containing the response and the HTTP status code.
+    """
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Expected a JSON object"}), 400
+
+    try:
+        new_status = ApprovalStatus(payload.get("status"))
+    except (ValueError, TypeError):
+        return jsonify({"error": "Invalid review status"}), 400
+
+    if new_status == ApprovalStatus.PENDING:
+        return jsonify({"error": "Review status cannot be pending"}), 400
+
+    comment = payload.get("comment")
+    if comment is not None and not isinstance(comment, str):
+        return jsonify({"error": "Comment must be a string"}), 400
+
+    with get_database_manager().get_session() as session:
+        statement = (
+            select(ReportedChange)
+            .join(Submission, ReportedChange.submission_id == Submission.id)
+            .join(
+                RoundDepartment,
+                Submission.round_department_id == RoundDepartment.id,
+            )
+            .where(
+                ReportedChange.id == change_id,
+                RoundDepartment.annual_round_id == annual_round_id,
+            )
+        )
+        change = session.scalar(statement)
+
+        if change is None:
+            return jsonify({"error": "Reported change not found"}), 404
+
+        previous_status = change.approval_status
+        change.approval_status = new_status
+        session.add(ChangeReview(
+            reported_change_id=change.id,
+            previous_status=previous_status,
+            new_status=new_status,
+            comment=comment.strip() if comment and comment.strip() else None,
+        ))
+        session.commit()
+
+        return jsonify({
+            "id": change.id,
+            "approval_status": change.approval_status.value,
+        }), 200
+
+
+def list_reported_change_reviews(
+        annual_round_id: int,
+        change_id: int,
+) -> tuple[Response, int]:
+    """
+    List saved review history for a reported change.
+
+    :param annual_round_id: The ID of the annual round.
+    :param change_id: The ID of the reported change.
+    :return: A tuple containing the response and the HTTP status code.
+    """
+    with get_database_manager().get_session() as session:
+        statement = (
+            select(ReportedChange.id)
+            .join(Submission, ReportedChange.submission_id == Submission.id)
+            .join(
+                RoundDepartment,
+                Submission.round_department_id == RoundDepartment.id,
+            )
+            .where(
+                ReportedChange.id == change_id,
+                RoundDepartment.annual_round_id == annual_round_id,
+            )
+        )
+        if session.scalar(statement) is None:
+            return jsonify({"error": "Reported change not found"}), 404
+
+        reviews = session.scalars(
+            select(ChangeReview)
+            .where(ChangeReview.reported_change_id == change_id)
+            .order_by(ChangeReview.created_at, ChangeReview.id),
+        ).all()
+
+        return jsonify({
+            "reviews": [
+                {
+                    "previous_status": review.previous_status.value,
+                    "new_status": review.new_status.value,
+                    "comment": review.comment,
+                    "previous_values": review.previous_values,
+                    "new_values": review.new_values,
+                    "created_at": review.created_at.isoformat(),
+                } for review in reviews
+            ],
+        }), 200

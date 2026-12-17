@@ -6,7 +6,9 @@ from sqlalchemy import select
 from database import get_database_manager
 from models import (
     AnnualRound,
+    ContactPerson,
     Department,
+    DepartmentContact,
     DepartmentStatus,
     HandlingMethod,
     RoundDepartment,
@@ -33,6 +35,50 @@ def list_round_departments(annual_round_id: int) -> tuple[Response, int]:
             .order_by(Department.profit_center_text),
         ).all()
 
+        department_ids = [
+            round_department.department_id
+            for round_department, _ in rows
+        ]
+        contacts_by_department = {
+            department_id: []
+            for department_id in department_ids
+        }
+
+        if department_ids:
+            contact_rows = session.execute(
+                select(
+                    DepartmentContact.department_id,
+                    ContactPerson.id,
+                    ContactPerson.name,
+                    ContactPerson.email,
+                )
+                .join(
+                    ContactPerson,
+                    ContactPerson.id == DepartmentContact.contact_person_id,
+                )
+                .where(
+                    DepartmentContact.department_id.in_(department_ids),
+                    DepartmentContact.is_active.is_(True),
+                    ContactPerson.is_active.is_(True),
+                )
+                .order_by(
+                    DepartmentContact.department_id,
+                    ContactPerson.name,
+                ),
+            ).all()
+
+            for (
+                department_id,
+                contact_id,
+                contact_name,
+                contact_email,
+            ) in contact_rows:
+                contacts_by_department[department_id].append({
+                    "id": contact_id,
+                    "name": contact_name,
+                    "email": contact_email,
+                })
+
         return jsonify({
             "departments": [
                 {
@@ -40,6 +86,9 @@ def list_round_departments(annual_round_id: int) -> tuple[Response, int]:
                     "department_id": round_department.department_id,
                     "name": center_name,
                     "handling_method": round_department.handling_method.value,
+                    "contacts": contacts_by_department[
+                        round_department.department_id
+                    ],
                 }
                 for round_department, center_name in rows
             ],
@@ -48,6 +97,192 @@ def list_round_departments(annual_round_id: int) -> tuple[Response, int]:
                 for round_department, _ in rows
             ]),
         }), 200
+
+
+def add_department_contact(department_id: int) -> tuple[Response, int]:
+    """Create or reactivate a contact and associate it with a department.
+
+    :param department_id: ID of the department receiving the contact.
+    :return: Contact data and the HTTP status code.
+    """
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Expected a JSON object"}), 400
+
+    try:
+        name = _clean_contact_name(payload.get("name"))
+        email = _clean_contact_email(payload.get("email"))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    with get_database_manager().get_session() as session:
+        department = session.get(Department, department_id)
+        if department is None:
+            return jsonify({"error": "Department not found"}), 404
+
+        contact = session.execute(
+            select(ContactPerson).where(ContactPerson.email == email),
+        ).scalar_one_or_none()
+
+        if contact is None:
+            contact = ContactPerson(
+                name=name,
+                email=email,
+                is_active=True,
+            )
+            session.add(contact)
+            session.flush()
+            session.add(
+                DepartmentContact(
+                    department_id=department_id,
+                    contact_person_id=contact.id,
+                    is_active=True,
+                ),
+            )
+            status_code = 201
+        else:
+            association = session.execute(
+                select(DepartmentContact).where(
+                    DepartmentContact.department_id == department_id,
+                    DepartmentContact.contact_person_id == contact.id,
+                ),
+            ).scalar_one_or_none()
+
+            if association is not None and association.is_active:
+                return jsonify({
+                    "error": "Contact is already active for this department",
+                }), 409
+
+            contact.is_active = True
+            if association is None:
+                session.add(
+                    DepartmentContact(
+                        department_id=department_id,
+                        contact_person_id=contact.id,
+                        is_active=True,
+                    ),
+                )
+            else:
+                association.is_active = True
+            status_code = 200
+
+        session.commit()
+        return jsonify({
+            "contact": {
+                "id": contact.id,
+                "name": contact.name,
+                "email": contact.email,
+            },
+            "created": status_code == 201,
+        }), status_code
+
+
+def update_contact(contact_id: int) -> tuple[Response, int]:
+    """Update a contact's globally shared name and email address.
+
+    :param contact_id: ID of the contact to update.
+    :return: Updated contact data and the HTTP status code.
+    """
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Expected a JSON object"}), 400
+
+    if "name" not in payload and "email" not in payload:
+        return jsonify({"error": "Provide a name or email to update"}), 400
+
+    with get_database_manager().get_session() as session:
+        contact = session.get(ContactPerson, contact_id)
+        if contact is None or not contact.is_active:
+            return jsonify({"error": "Contact not found"}), 404
+
+        try:
+            if "name" in payload:
+                contact.name = _clean_contact_name(payload["name"])
+            if "email" in payload:
+                email = _clean_contact_email(payload["email"])
+                duplicate = session.execute(
+                    select(ContactPerson.id).where(
+                        ContactPerson.email == email,
+                        ContactPerson.id != contact_id,
+                    ),
+                ).scalar_one_or_none()
+                if duplicate is not None:
+                    return jsonify({
+                        "error": "Email address is already used by another contact",
+                    }), 409
+                contact.email = email
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+
+        session.commit()
+        return jsonify({
+            "contact": {
+                "id": contact.id,
+                "name": contact.name,
+                "email": contact.email,
+            },
+        }), 200
+
+
+def remove_department_contact(
+        department_id: int,
+        contact_id: int,
+) -> tuple[Response, int]:
+    """Deactivate a contact's association with one department only.
+
+    :param department_id: ID of the department to unlink from.
+    :param contact_id: ID of the contact to unlink.
+    :return: Confirmation and the HTTP status code.
+    """
+    with get_database_manager().get_session() as session:
+        association = session.execute(
+            select(DepartmentContact).where(
+                DepartmentContact.department_id == department_id,
+                DepartmentContact.contact_person_id == contact_id,
+                DepartmentContact.is_active.is_(True),
+            ),
+        ).scalar_one_or_none()
+
+        if association is None:
+            return jsonify({
+                "error": "Active contact association not found",
+            }), 404
+
+        association.is_active = False
+        session.commit()
+        return jsonify({"removed": True}), 200
+
+
+def _clean_contact_name(value: object) -> str:
+    """Validate and normalize a contact name."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Name is required")
+
+    name = value.strip()
+    if len(name) > 150:
+        raise ValueError("Name must be at most 150 characters")
+    return name
+
+
+def _clean_contact_email(value: object) -> str:
+    """Validate and normalize a contact email address."""
+    if not isinstance(value, str):
+        raise ValueError("Email address is required")
+
+    email = value.strip().lower()
+    local_part, separator, domain = email.partition("@")
+    if (
+        not separator
+        or not local_part
+        or not domain
+        or "@" in domain
+        or any(character.isspace() for character in email)
+    ):
+        raise ValueError("Enter a valid email address")
+
+    if len(email) > 255:
+        raise ValueError("Email address must be at most 255 characters")
+    return email
 
 
 def _department_overview(

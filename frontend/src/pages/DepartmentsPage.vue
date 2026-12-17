@@ -94,19 +94,19 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
   <section>
     <h2>Afdelinger</h2>
     <dl v-if="departmentOverview" class="department-overview">
-      <div class="department-overview__card">
+      <div class="department-overview__card department-overview__card--total">
         <dt>Afdelinger i alt</dt>
         <dd>{{ departmentOverview.total }}</dd>
       </div>
-      <div class="department-overview__card">
+      <div class="department-overview__card department-overview__card--completed">
         <dt>Færdiggjorte</dt>
         <dd>{{ departmentOverview.completed }}</dd>
       </div>
-      <div class="department-overview__card">
+      <div class="department-overview__card department-overview__card--awaiting">
         <dt>Afventer godkendelse</dt>
         <dd>{{ departmentOverview.awaiting_approval }}</dd>
       </div>
-      <div class="department-overview__card">
+      <div class="department-overview__card department-overview__card--missing">
         <dt>Mangler at indsende</dt>
         <dd>{{ departmentOverview.missing_submission }}</dd>
       </div>
@@ -121,7 +121,9 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
       <thead>
         <tr>
           <th>Afdeling</th>
+          <th>Kontaktpersoner</th>
           <th>Håndteringsmetode</th>
+          <th>Indberetninger</th>
         </tr>
       </thead>
       <tbody>
@@ -130,6 +132,26 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
           :key="roundDepartment.round_department_id"
         >
           <td>{{ roundDepartment.name }}</td>
+          <td>
+            <div
+              v-if="roundDepartment.contacts.length"
+              class="department-contact-list"
+            >
+              <div
+                v-for="contact in roundDepartment.contacts"
+                :key="contact.email"
+                class="department-contact"
+              >
+                <strong>{{ contact.name }}</strong>
+                <a :href="`mailto:${contact.email}`">
+                  {{ contact.email }}
+                </a>
+              </div>
+            </div>
+            <span v-else class="department-contact-empty">
+              Ingen aktive kontaktpersoner
+            </span>
+          </td>
           <td>
             <select
               :value="roundDepartment.handling_method"
@@ -140,6 +162,22 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
               <option value="xflow">Mail</option>
               <option value="meeting">Møde</option>
             </select>
+          </td>
+          <td>
+            <router-link
+              class="department-review-link"
+              :to="{
+                name: 'department-review',
+                params: {
+                  roundId: route.params.roundId,
+                  roundDepartmentId: roundDepartment.round_department_id,
+                },
+              }"
+              :aria-label="`Gennemgå indberetninger for ${roundDepartment.name}`"
+            >
+              Gennemgå indberetninger
+              <span aria-hidden="true">→</span>
+            </router-link>
           </td>
         </tr>
       </tbody>

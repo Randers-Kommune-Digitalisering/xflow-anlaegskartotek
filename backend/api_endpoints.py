@@ -4,7 +4,10 @@ from flask import Blueprint, Response
 
 from controllers.admin_controllers import send_xflow_invitations
 from controllers.department_controllers import (
+    add_department_contact,
     list_round_departments,
+    remove_department_contact,
+    update_contact,
     update_round_department_handling_method,
 )
 from controllers.import_controllers import (
@@ -14,8 +17,10 @@ from controllers.import_controllers import (
 )
 from controllers.review_controllers import (
     download_approved_changes,
+    list_reported_change_reviews,
     list_round_changes,
     create_manual_reported_change,
+    review_reported_change,
     update_reported_change,
 
 )
@@ -41,6 +46,34 @@ def list_round_departments_endpoint(
 ) -> tuple[Response, int]:
     """List centers for an annual round."""
     return list_round_departments(annual_round_id=annual_round_id)
+
+
+@api.post("/departments/<int:department_id>/contacts")
+def add_department_contact_endpoint(
+    department_id: int,
+) -> tuple[Response, int]:
+    """Add a contact to a department."""
+    return add_department_contact(department_id=department_id)
+
+
+@api.patch("/contacts/<int:contact_id>")
+def update_contact_endpoint(contact_id: int) -> tuple[Response, int]:
+    """Update a globally shared contact."""
+    return update_contact(contact_id=contact_id)
+
+
+@api.delete(
+    "/departments/<int:department_id>/contacts/<int:contact_id>",
+)
+def remove_department_contact_endpoint(
+    department_id: int,
+    contact_id: int,
+) -> tuple[Response, int]:
+    """Remove a contact from one department."""
+    return remove_department_contact(
+        department_id=department_id,
+        contact_id=contact_id,
+    )
 
 
 @api.patch(
@@ -129,6 +162,36 @@ def update_reported_change_endpoint(
 ) -> tuple[Response, int]:
     """Update a reported change for a department in an annual round."""
     return update_reported_change(
+        annual_round_id=annual_round_id,
+        change_id=change_id,
+    )
+
+
+@api.post(
+        "/annual-rounds/<int:annual_round_id>/reported-changes/"
+        "<int:change_id>/review",
+)
+def review_reported_change_endpoint(
+    annual_round_id: int,
+    change_id: int,
+) -> tuple[Response, int]:
+    """Review a reported change for a department in an annual round."""
+    return review_reported_change(
+        annual_round_id=annual_round_id,
+        change_id=change_id,
+    )
+
+
+@api.get(
+        "/annual-rounds/<int:annual_round_id>/reported-changes/"
+        "<int:change_id>/review",
+)
+def list_reported_change_reviews_endpoint(
+    annual_round_id: int,
+    change_id: int,
+) -> tuple[Response, int]:
+    """List review history for a reported change.""" 
+    return list_reported_change_reviews(
         annual_round_id=annual_round_id,
         change_id=change_id,
     )
