@@ -74,13 +74,7 @@ watch(roundId, loadRound, { immediate: true })
         class="round-navigation__link"
         :to="{ name: 'annual-round-reported-changes', params: { roundId } }"
       >
-        Indberetninger
-      </RouterLink>
-      <RouterLink
-        class="round-navigation__link"
-        :to="{ name: 'annual-round-export', params: { roundId } }"
-      >
-        Excel-eksport
+        Ændringer
       </RouterLink>
     </nav>
 

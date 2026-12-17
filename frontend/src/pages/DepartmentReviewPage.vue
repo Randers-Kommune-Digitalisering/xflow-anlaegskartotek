@@ -52,7 +52,7 @@ const amountFormatter = new Intl.NumberFormat('da-DK', {
 const departmentName = computed(
   () => department.value?.name
     ?? changes.value[0]?.department
-    ?? 'Afdelingens indberetninger',
+    ?? 'Afdelingens Ændringer',
 )
 const canCompleteDepartment = computed(
   () => !loading.value
@@ -460,7 +460,7 @@ watch(
     <header class="department-review-heading">
       <div>
         <h2>{{ departmentName }}</h2>
-        <p>Gennemgå, ret eller tilføj afdelingens indberetninger.</p>
+        <p>Gennemgå, ret eller tilføj afdelingens Ændringer.</p>
       </div>
     </header>
 
@@ -638,9 +638,9 @@ watch(
           <tr>
             <th>Kategori</th>
             <th>Type</th>
-            <th>Beskrivelse</th>
+            <th class="review-table__description">Beskrivelse</th>
             <th>Bilagsnr.</th>
-            <th>Dato</th>
+            <th class="review-table__date">Dato</th>
             <th>Beløb</th>
             <th>Status</th>
             <th>Handlinger</th>
@@ -670,7 +670,7 @@ watch(
                 </option>
               </select>
             </td>
-            <td>
+            <td class="review-table__description">
               <input
                 v-model="createForm.description"
                 aria-label="Beskrivelse"
@@ -685,7 +685,7 @@ watch(
               <input
                 v-model="createForm.contact_name"
                 aria-label="Udfyldt af"
-                placeholder="Udfyldt af (valgfrit)"
+                placeholder="Kontaktperson (valgfrit)"
                 maxlength="150"
               >
               <input
@@ -702,7 +702,7 @@ watch(
                 aria-label="Bilagsnummer"
               >
             </td>
-            <td>
+            <td class="review-table__date">
               <input
                 v-model="createForm.change_date"
                 aria-label="Dato"
@@ -767,7 +767,10 @@ watch(
               </td>
               <td v-else>{{ typeLabel(change.change_type) }}</td>
 
-              <td v-if="editingId === change.id">
+              <td
+                v-if="editingId === change.id"
+                class="review-table__description"
+              >
                 <input
                   v-model="editForm.description"
                   aria-label="Beskrivelse"
@@ -779,7 +782,9 @@ watch(
                   rows="2"
                 />
               </td>
-              <td v-else>{{ change.description }}</td>
+              <td v-else class="review-table__description">
+                {{ change.description }}
+              </td>
 
               <td v-if="editingId === change.id">
                 <input
@@ -789,14 +794,19 @@ watch(
               </td>
               <td v-else>{{ change.voucher_number || '—' }}</td>
 
-              <td v-if="editingId === change.id">
+              <td
+                v-if="editingId === change.id"
+                class="review-table__date"
+              >
                 <input
                   v-model="editForm.change_date"
                   aria-label="Dato"
                   type="date"
                 >
               </td>
-              <td v-else>{{ change.change_date || '—' }}</td>
+              <td v-else class="review-table__date">
+                {{ change.change_date || '—' }}
+              </td>
 
               <td v-if="editingId === change.id">
                 <input

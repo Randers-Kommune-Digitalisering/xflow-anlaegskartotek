@@ -3,7 +3,7 @@
 
 # Formål
 
-Automatisering for process af indberetninger til vedligeholdelse af anlægskartotek.
+Automatisering for process af Ændringer til vedligeholdelse af anlægskartotek.
 Applikationen sender en e-mail med en Excel-rapport og eventuelle vedhæftede leasingkontrakter
 til den konfigurerede modtager.
 

@@ -6,7 +6,6 @@ import DepartmentsPage from '../pages/DepartmentsPage.vue'
 import DepartmentReviewPage from '../pages/DepartmentReviewPage.vue'
 import ImportsPage from '../pages/ImportsPage.vue'
 import ReportedChangesPage from '../pages/ReportedChangesPage.vue'
-import ExcelExportPage from '../pages/ExcelExportPage.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -45,8 +44,10 @@ const router = createRouter({
         },
         {
           path: 'export',
-          component: ExcelExportPage,
-          name: 'annual-round-export',
+          redirect: (to) => ({
+            name: 'annual-round-reported-changes',
+            params: { roundId: to.params.roundId },
+          }),
         },
       ],
     },

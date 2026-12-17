@@ -62,6 +62,8 @@ def list_round_changes(
                 "submission_id": submission.id,
                 "round_department_id": round_department.id,
                 "department": department.profit_center_text,
+                "contact_name": submission.contact_name,
+                "contact_phone": submission.contact_phone,
                 "source": submission.source.value,
                 "change_type": change.change_type.value,
                 "description": change.description,
@@ -218,6 +220,72 @@ def update_reported_change(
             comment="Rækken blev rettet.",
             previous_values=previous_values,
             new_values=new_values,
+        ))
+        _set_department_review_status(
+            session=session,
+            round_department=round_department,
+        )
+        session.commit()
+
+        return jsonify({
+            "id": change.id,
+            "approval_status": change.approval_status.value,
+        }), 200
+
+
+def review_reported_change(
+        annual_round_id: int,
+        change_id: int,
+) -> tuple[Response, int]:
+    """
+    Update a reported change's review status and save its history.
+    
+    :param annual_round_id: The ID of the annual round.
+    :param change_id: The ID of the reported change.
+    :return: A tuple containing the response and the HTTP status code.
+    """
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Expected a JSON object"}), 400
+
+    try:
+        new_status = ApprovalStatus(payload.get("status"))
+    except (ValueError, TypeError):
+        return jsonify({"error": "Invalid review status"}), 400
+
+    if new_status == ApprovalStatus.PENDING:
+        return jsonify({"error": "Review status cannot be pending"}), 400
+
+    comment = payload.get("comment")
+    if comment is not None and not isinstance(comment, str):
+        return jsonify({"error": "Comment must be a string"}), 400
+
+    with get_database_manager().get_session() as session:
+        statement = (
+            select(ReportedChange, RoundDepartment)
+            .join(Submission, ReportedChange.submission_id == Submission.id)
+            .join(
+                RoundDepartment,
+                Submission.round_department_id == RoundDepartment.id,
+            )
+            .where(
+                ReportedChange.id == change_id,
+                RoundDepartment.annual_round_id == annual_round_id,
+            )
+        )
+        result = session.execute(statement).first()
+
+        if result is None:
+            return jsonify({"error": "Reported change not found"}), 404
+
+        change, round_department = result
+        previous_status = change.approval_status
+        change.approval_status = new_status
+        session.add(ChangeReview(
+            reported_change_id=change.id,
+            previous_status=previous_status,
+            new_status=new_status,
+            comment=comment.strip() if comment and comment.strip() else None,
         ))
         _set_department_review_status(
             session=session,
@@ -396,75 +464,10 @@ def _submission_contact_values(
         cleaned_value = cleaned_value or None
         if cleaned_value and len(cleaned_value) > max_length:
             raise ValueError(f"{field} must be at most {max_length} characters")
+
         contact_values[field] = cleaned_value
 
     return contact_values
-
-
-def review_reported_change(
-        annual_round_id: int,
-        change_id: int,
-) -> tuple[Response, int]:
-    """
-    Update a reported change's review status and save its history.
-    
-    :param annual_round_id: The ID of the annual round.
-    :param change_id: The ID of the reported change.
-    :return: A tuple containing the response and the HTTP status code.
-    """
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        return jsonify({"error": "Expected a JSON object"}), 400
-
-    try:
-        new_status = ApprovalStatus(payload.get("status"))
-    except (ValueError, TypeError):
-        return jsonify({"error": "Invalid review status"}), 400
-
-    if new_status == ApprovalStatus.PENDING:
-        return jsonify({"error": "Review status cannot be pending"}), 400
-
-    comment = payload.get("comment")
-    if comment is not None and not isinstance(comment, str):
-        return jsonify({"error": "Comment must be a string"}), 400
-
-    with get_database_manager().get_session() as session:
-        statement = (
-            select(ReportedChange, RoundDepartment)
-            .join(Submission, ReportedChange.submission_id == Submission.id)
-            .join(
-                RoundDepartment,
-                Submission.round_department_id == RoundDepartment.id,
-            )
-            .where(
-                ReportedChange.id == change_id,
-                RoundDepartment.annual_round_id == annual_round_id,
-            )
-        )
-        result = session.execute(statement).first()
-
-        if result is None:
-            return jsonify({"error": "Reported change not found"}), 404
-
-        change, round_department = result
-        previous_status = change.approval_status
-        change.approval_status = new_status
-        session.add(ChangeReview(
-            reported_change_id=change.id,
-            previous_status=previous_status,
-            new_status=new_status,
-            comment=comment.strip() if comment and comment.strip() else None,
-        ))
-        _set_department_review_status(
-            session=session,
-            round_department=round_department,
-        )
-        session.commit()
-
-        return jsonify({
-            "id": change.id,
-            "approval_status": change.approval_status.value,
-        }), 200
 
 
 def list_reported_change_reviews(

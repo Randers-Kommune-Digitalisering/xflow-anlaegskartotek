@@ -115,7 +115,7 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
         <dd>{{ departmentOverview.awaiting_approval }}</dd>
       </div>
       <div class="department-overview__card department-overview__card--missing">
-        <dt>Mangler at indsende</dt>
+        <dt>Mangler at indberette</dt>
         <dd>{{ departmentOverview.missing_submission }}</dd>
       </div>
     </dl>
@@ -132,7 +132,7 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
           <th>Status</th>
           <th>Kontaktpersoner</th>
           <th>Håndteringsmetode</th>
-          <th>Indberetninger</th>
+          <th>Ændringer</th>
         </tr>
       </thead>
       <tbody>
@@ -190,9 +190,9 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
                   roundDepartmentId: roundDepartment.round_department_id,
                 },
               }"
-              :aria-label="`Gennemgå indberetninger for ${roundDepartment.name}`"
+              :aria-label="`Gennemgå Ændringer for ${roundDepartment.name}`"
             >
-              Gennemgå indberetninger
+              Gennemgå Ændringer
               <span aria-hidden="true">→</span>
             </router-link>
           </td>

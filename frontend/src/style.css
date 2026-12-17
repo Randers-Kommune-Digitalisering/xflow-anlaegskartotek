@@ -389,6 +389,29 @@ select:disabled {
   outline-offset: 2px;
 }
 
+.reported-changes-export {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid #d8e1e9;
+  border-radius: 9px;
+  background: #f7fafc;
+}
+
+.reported-changes-export h3 {
+  margin: 0;
+  color: #344b60;
+  font-size: 16px;
+}
+
+.reported-changes-export p {
+  margin: 6px 0 0;
+  color: #526579;
+}
+
 @media (max-width: 700px) {
   .app-shell > header {
     align-items: flex-start;
@@ -813,6 +836,17 @@ select:disabled {
 .review-table td {
   vertical-align: top;
   background: #fff;
+}
+
+.review-table__description {
+  width: 32%;
+  min-width: 360px;
+}
+
+.review-table__date {
+  width: 150px;
+  min-width: 150px;
+  white-space: nowrap;
 }
 
 .review-table input,
