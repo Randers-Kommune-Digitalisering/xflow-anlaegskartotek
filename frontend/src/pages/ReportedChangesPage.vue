@@ -4,6 +4,8 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const changes = ref([])
+const unmatchedSubmissionCount = ref(null)
+const unmatchedSubmissionError = ref('')
 const loading = ref(false)
 const downloading = ref(false)
 const savingId = ref(null)
@@ -76,6 +78,27 @@ async function loadChanges() {
   } finally {
     if (requestedRoundId === String(route.params.roundId)) {
       loading.value = false
+    }
+  }
+}
+
+async function loadUnmatchedSubmissionCount() {
+  const requestedRoundId = String(route.params.roundId)
+  unmatchedSubmissionCount.value = null
+  unmatchedSubmissionError.value = ''
+
+  try {
+    const result = await apiRequest(
+      `${roundUrl()}/unmatched-submissions/count`,
+    )
+    if (requestedRoundId === String(route.params.roundId)) {
+      unmatchedSubmissionCount.value = result.count
+    }
+  } catch (error) {
+    if (requestedRoundId === String(route.params.roundId)) {
+      unmatchedSubmissionError.value = error instanceof Error
+        ? error.message
+        : 'Kunne ikke kontrollere indsendelser uden match.'
     }
   }
 }
@@ -218,12 +241,42 @@ async function downloadApprovedChanges() {
   }
 }
 
-watch(() => route.params.roundId, loadChanges, { immediate: true })
+watch(
+  () => route.params.roundId,
+  () => {
+    loadChanges()
+    loadUnmatchedSubmissionCount()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
   <section class="reported-changes-page">
     <h2>Ændringer</h2>
+    <p v-if="unmatchedSubmissionError" role="alert">
+      Kunne ikke kontrollere, om der er indsendelser uden match.
+    </p>
+    <aside
+      v-else-if="unmatchedSubmissionCount > 0"
+      class="unmatched-submissions-warning"
+      role="status"
+    >
+      <span>
+        Der er {{ unmatchedSubmissionCount }}
+        {{ unmatchedSubmissionCount === 1 ? 'indsendelse' : 'indsendelser' }}
+        uden match. De vises ikke i ændringsoversigten, før de er tilknyttet
+        en afdeling.
+      </span>
+      <RouterLink
+        :to="{
+          name: 'annual-round-unmatched-submissions',
+          params: { roundId: route.params.roundId },
+        }"
+      >
+        Gå til Indsendelser uden match
+      </RouterLink>
+    </aside>
     <div class="reported-changes-export">
       <div>
         <h3>Excel-rapport</h3>

@@ -66,6 +66,15 @@ watch(roundId, loadRound, { immediate: true })
       </RouterLink>
       <RouterLink
         class="round-navigation__link"
+        :to="{
+          name: 'annual-round-unmatched-submissions',
+          params: { roundId },
+        }"
+      >
+        Indsendelser uden match
+      </RouterLink>
+      <RouterLink
+        class="round-navigation__link"
         :to="{ name: 'annual-round-imports', params: { roundId } }"
       >
         Imports

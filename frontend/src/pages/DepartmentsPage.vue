@@ -15,7 +15,7 @@ const departmentStatusLabels = {
   pending: 'Afventer',
   sent: 'Invitation sendt',
   answered: 'Modtaget',
-  under_review: 'Under gennemgang',
+  under_review: 'Afventer godkendelse',
   completed: 'Færdiggjort',
 }
 

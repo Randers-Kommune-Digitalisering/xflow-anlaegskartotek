@@ -7,6 +7,7 @@ import DepartmentReviewPage from '../pages/DepartmentReviewPage.vue'
 import ImportsPage from '../pages/ImportsPage.vue'
 import ReportedChangesPage from '../pages/ReportedChangesPage.vue'
 import InvitationPage from '../pages/InvitationPage.vue'
+import UnmatchedSubmissionsPage from '../pages/UnmatchedSubmissionsPage.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -37,6 +38,11 @@ const router = createRouter({
           path: 'imports',
           component: ImportsPage,
           name: 'annual-round-imports',
+        },
+        {
+          path: 'unmatched-submissions',
+          component: UnmatchedSubmissionsPage,
+          name: 'annual-round-unmatched-submissions',
         },
         {
           path: 'reported-changes',

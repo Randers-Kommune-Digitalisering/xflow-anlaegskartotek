@@ -200,8 +200,8 @@ class AssetEmailService:
         regnskab {fiscal_year}, skal vi have ajourføringsoplysninger retur på formularen
         <b><u>senest {deadline_text}</u></b>.<br><br>
 
-        Du kan tilgå indberetningen via følgende link:<br>
-        <a href="{escape(config['XFLOW_URL'])}">Åbn XFlow-indberetning</a><br><br>
+        Du kan tilgå formularen via følgende link:<br>
+        <a href="{escape(config['XFLOW_URL'])}">Åbn XFlow-formular</a><br><br>
 
         Alle beløb på formularen skal angives
         <b>eksklusive moms</b>.<br><br>

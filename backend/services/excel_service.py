@@ -57,6 +57,7 @@ def create_approved_changes_excel(
     statement = (
         select(
             ReportedChange,
+            RoundDepartment.id,
             Department.profit_center_text,
             func.coalesce(
                 Submission.contact_name,
@@ -85,15 +86,40 @@ def create_approved_changes_excel(
     )
 
     approved_changes = session.execute(statement).all()
-    rows = [
-        _make_export_row(
-            change,
-            department_name,
-            contact_name,
-            contact_phone,
+    rows = []
+    seen_change_keys: set[tuple[object, ...]] = set()
+    for (
+        change,
+        round_department_id,
+        department_name,
+        contact_name,
+        contact_phone,
+    ) in approved_changes:
+        row = _make_export_row(
+            change=change,
+            department_name=department_name,
+            contact_name=contact_name,
+            contact_phone=contact_phone,
         )
-        for change, department_name, contact_name, contact_phone in approved_changes
-    ]
+        voucher_number = (change.voucher_number or "").strip()
+        if voucher_number:
+            change_key = (
+                round_department_id,
+                row["category"],
+                row["change_type"],
+                row["description"],
+                voucher_number,
+                row["change_date"],
+                row["amount"],
+                row["year"],
+                row["remarks"],
+            )
+            if change_key in seen_change_keys:
+                continue
+
+            seen_change_keys.add(change_key)
+
+        rows.append(row)
 
     workbook = Workbook()
     workbook.remove(workbook.active)
@@ -311,7 +337,7 @@ def _write_technical_sheet(
     :param rows: The rows of data to include in the sheet.
     """
     sheet = workbook.create_sheet(
-        "Tekniske anlæg, maskiner, større specialudstyr og transportmidler",
+        "Tekniske anlæg",
     )
     row_number = 1
 
@@ -361,7 +387,7 @@ def _write_inventory_sheet(
     :param rows: the rows of data to include in the sheet.
     """
     sheet = workbook.create_sheet(
-        "Inventar, herunder computere og andet IT-udstyr",
+        "Inventar og IT-udstyr",
     )
     row_number = 1
 
@@ -496,7 +522,7 @@ def _write_table(
 ) -> None:
     """
     Write a formatted table of changes.
-    
+
     :param sheet: The worksheet to write to.
     :param start_row: the row to start writing the table at.
     :param records: The records to include in the table.

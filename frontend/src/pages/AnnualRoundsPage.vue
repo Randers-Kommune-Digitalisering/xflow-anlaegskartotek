@@ -15,6 +15,24 @@ const statusLabels = {
   active: 'Aktiv',
   completed: 'Afsluttet'
 }
+const importStatusLabels = {
+  pending: 'Afventer behandling',
+  completed: 'Færdig',
+  failed: 'Fejlet',
+}
+
+function activeImportLabel(round) {
+  const activeImport = round.active_import
+  if (!activeImport) {
+    return 'Mangler aktiv import'
+  }
+
+  const status = importStatusLabels[activeImport.status]
+    ?? activeImport.status
+  return activeImport.status === 'completed'
+    ? `Aktiv: ${activeImport.filename}`
+    : `${status}: ${activeImport.filename}`
+}
 
 async function loadAnnualRounds() {
   errorMessage.value = ''
@@ -164,6 +182,13 @@ function openRound(round) {
   })
 }
 
+function openImports(round) {
+  router.push({
+    name: 'annual-round-imports',
+    params: { roundId: round.id },
+  })
+}
+
 onMounted(loadAnnualRounds)
 </script>
 
@@ -171,9 +196,22 @@ onMounted(loadAnnualRounds)
   <main>
     <h1>Regnskabsår</h1>
     <p>
-      Her vises de regnskabsår, der allerede findes i systemet. Gem datoerne
-      for kladden, og aktivér regnskabsåret, når en færdig import er valgt.
+      Her vises de regnskabsår, der allerede findes i systemet.
     </p>
+
+    <h2>Arbejdsgang</h2>
+    <ol>
+      <li>Angiv startdato og frist, og vælg <strong>Gem datoer</strong>.</li>
+      <li>
+        Vælg <strong>Åbn regnskabsår</strong>. Under Imports uploader du
+        anlægsregisteret og aktiverer den færdige import, der skal bruges.
+      </li>
+      <li>
+        Gå tilbage til Regnskabsår, og vælg
+        <strong>Aktivér regnskabsår</strong>. Herefter kan året modtage
+        XFlow-indberetninger.
+      </li>
+    </ol>
 
     <p v-if="loading">Henter regnskabsår …</p>
     <p v-else-if="errorMessage" role="alert">{{ errorMessage }}</p>
@@ -190,6 +228,7 @@ onMounted(loadAnnualRounds)
           <th>Regnskabsår</th>
           <th>Startdato</th>
           <th>Frist</th>
+          <th>Anlægskartotek</th>
           <th>Status</th>
           <th>Handling</th>
         </tr>
@@ -220,6 +259,16 @@ onMounted(loadAnnualRounds)
                 || activatingRoundId !== null"
             >
           </td>
+          <td class="annual-round-import">
+            <p>{{ activeImportLabel(round) }}</p>
+            <button
+              type="button"
+              class="action-button action-button--secondary"
+              @click="openImports(round)"
+            >
+              Administrér import
+            </button>
+          </td>
           <td>{{ statusLabels[round.status] ?? round.status }}</td>
           <td class="annual-round-actions">
             <button
@@ -237,16 +286,21 @@ onMounted(loadAnnualRounds)
               class="action-button action-button--secondary"
               :disabled="!dateForms[round.id].start_date
                 || !dateForms[round.id].deadline
+                || round.active_import?.status !== 'completed'
                 || dateForms[round.id].start_date !== (round.start_date ?? '')
                 || dateForms[round.id].deadline !== (round.deadline ?? '')
                 || savingRoundId !== null
                 || activatingRoundId !== null"
               @click="activateRound(round)"
             >
-              {{ activatingRoundId === round.id ? 'Aktiverer …' : 'Aktivér' }}
+              {{
+                activatingRoundId === round.id
+                  ? 'Aktiverer …'
+                  : 'Aktivér regnskabsår'
+              }}
             </button>
             <button type="button" @click="openRound(round)">
-              Vis detaljer
+              Åbn regnskabsår
             </button>
           </td>
         </tr>

@@ -30,7 +30,11 @@ from controllers.review_controllers import (
     update_reported_change,
 
 )
-from controllers.submission_controllers import confirm_report
+from controllers.submission_controllers import (
+    confirm_report,
+    count_unmatched_submissions,
+    list_unmatched_submissions,
+)
 from controllers.xflow_controller import (
     list_annual_rounds,
     list_department_choices,
@@ -134,6 +138,24 @@ def list_department_choices_endpoint(report_id: int) -> tuple[Response, int]:
     return list_department_choices(report_id=report_id)
 
 
+@api.get("/annual-rounds/<int:annual_round_id>/unmatched-submissions")
+def list_unmatched_submissions_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """List XFlow submissions that are awaiting department matching."""
+    return list_unmatched_submissions(annual_round_id=annual_round_id)
+
+
+@api.get(
+    "/annual-rounds/<int:annual_round_id>/unmatched-submissions/count",
+)
+def count_unmatched_submissions_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """Count XFlow submissions awaiting department matching."""
+    return count_unmatched_submissions(annual_round_id=annual_round_id)
+
+
 @api.post("/xflow-anlaeg")
 def receive_xflow_report_endpoint() -> tuple[Response, int]:
     """Receive an XFlow asset report."""
@@ -226,7 +248,7 @@ def review_reported_change_endpoint(
     return review_reported_change(
         annual_round_id=annual_round_id,
         change_id=change_id,
-    )
+        )
 
 
 @api.get(
@@ -237,7 +259,7 @@ def list_reported_change_reviews_endpoint(
     annual_round_id: int,
     change_id: int,
 ) -> tuple[Response, int]:
-    """List review history for a reported change.""" 
+    """List review history for a reported change."""
     return list_reported_change_reviews(
         annual_round_id=annual_round_id,
         change_id=change_id,

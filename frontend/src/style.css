@@ -356,6 +356,7 @@ select:disabled {
 
 .round-navigation {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 24px;
   border-bottom: 1px solid #d8e1e9;
@@ -389,6 +390,76 @@ select:disabled {
   outline-offset: 2px;
 }
 
+.unmatched-submissions-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border: 1px solid #f0d79a;
+  border-radius: 8px;
+  background: #fff8e7;
+  color: #704900;
+}
+
+.unmatched-submissions-warning a {
+  color: #704900;
+  font-weight: 600;
+}
+
+.unmatched-submission-list {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+
+.unmatched-submission {
+  padding: 16px;
+  border: 1px solid #e3e9ef;
+  border-radius: 9px;
+  background: #f7fafc;
+}
+
+.unmatched-submission h3 {
+  margin: 0 0 6px;
+  color: #344b60;
+  font-size: 17px;
+}
+
+.unmatched-submission p {
+  margin: 4px 0;
+  color: #526579;
+}
+
+.unmatched-submission__actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.unmatched-submission__actions label {
+  display: grid;
+  gap: 5px;
+  min-width: min(100%, 320px);
+  color: #344b60;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.unmatched-submission__actions select {
+  width: 100%;
+}
+
+.unmatched-submission__suggestion {
+  color: #17633a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .reported-changes-export {
   display: flex;
   align-items: center;
@@ -420,6 +491,14 @@ select:disabled {
   background: #fff;
   color: #263445;
   font: inherit;
+}
+
+.annual-round-import {
+  min-width: 220px;
+}
+
+.annual-round-import p {
+  margin: 0 0 8px;
 }
 
 .annual-round-actions {

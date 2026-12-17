@@ -129,7 +129,7 @@ def create_manual_reported_change(annual_round_id: int) -> tuple[Response, int]:
     if (
         isinstance(round_department_id, bool)
         or not isinstance(round_department_id, int)
-    ): 
+    ):
         return jsonify({"error": "Invalid round_department_id"}), 400
 
     try:
@@ -239,7 +239,7 @@ def review_reported_change(
 ) -> tuple[Response, int]:
     """
     Update a reported change's review status and save its history.
-    
+
     :param annual_round_id: The ID of the annual round.
     :param change_id: The ID of the reported change.
     :return: A tuple containing the response and the HTTP status code.
@@ -345,10 +345,13 @@ def _department_review_status(
     """Return the department status implied by its reported-change reviews.
 
     :param approval_statuses: Review statuses for all changes in the round.
-    :return: Completed only when every change has been approved.
+    :return: Completed only when every change has been approved or rejected.
     """
     if approval_statuses and all(
-        status == ApprovalStatus.APPROVED
+        status in (
+            ApprovalStatus.APPROVED,
+            ApprovalStatus.REJECTED,
+        )
         for status in approval_statuses
     ):
         return DepartmentStatus.COMPLETED
