@@ -657,6 +657,10 @@ class Submission(Base):
         nullable=True,
     )
 
+    contact_name = Column(String(150))
+
+    contact_phone = Column(String(50))
+
     received_at = Column(
         DateTime(timezone=True),
         nullable=False,

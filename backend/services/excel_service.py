@@ -9,7 +9,7 @@ from openpyxl.cell.text import InlineFont
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from models import (
@@ -58,8 +58,14 @@ def create_approved_changes_excel(
         select(
             ReportedChange,
             Department.profit_center_text,
-            IncomingXflowReport.contact_name,
-            IncomingXflowReport.contact_phone,
+            func.coalesce(
+                Submission.contact_name,
+                IncomingXflowReport.contact_name,
+            ),
+            func.coalesce(
+                Submission.contact_phone,
+                IncomingXflowReport.contact_phone,
+            ),
         )
         .join(Submission, ReportedChange.submission_id == Submission.id)
         .join(
@@ -137,7 +143,7 @@ def _make_export_row(
         "voucher_number": change.voucher_number or "",
         "change_date": change.change_date,
         "amount": change.amount,
-        "year": _value_after_label(detail=detail, label="Årgang"),
+        "year": _value_after_label(text=detail, label="Årgang"),
         "remarks": detail,
         "department": department_name,
         "contact_name": contact_name or "",
@@ -284,7 +290,7 @@ def _write_property_sheet(
     for title, category, change_type, columns in sections:
         row_number = _write_section(
             sheet=sheet,
-            row_number=row_number,
+            start_row=row_number,
             title=title,
             records=_records_for(rows, category, change_type),
             columns=columns,

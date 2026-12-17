@@ -20,6 +20,7 @@ const history = ref([])
 const contactEditor = ref(null)
 const contactForm = ref({ name: '', email: '' })
 const savingContact = ref(false)
+const completingDepartment = ref(false)
 const contactMessage = ref('')
 const contactError = ref('')
 
@@ -53,6 +54,15 @@ const departmentName = computed(
     ?? changes.value[0]?.department
     ?? 'Afdelingens indberetninger',
 )
+const canCompleteDepartment = computed(
+  () => !loading.value
+    && changes.value.length === 0
+    && department.value?.status !== 'completed'
+    && (
+      department.value?.status === 'answered'
+      || department.value?.handling_method === 'meeting'
+    ),
+)
 
 function emptyChangeForm() {
   return {
@@ -63,6 +73,8 @@ function emptyChangeForm() {
     change_date: '',
     amount: '',
     notes: '',
+    contact_name: '',
+    contact_phone: '',
   }
 }
 
@@ -165,6 +177,37 @@ async function removeContact(contact) {
       error instanceof Error ? error.message : 'Kunne ikke fjerne kontaktpersonen.'
   } finally {
     savingContact.value = false
+  }
+}
+
+async function completeDepartment() {
+  const roundDepartmentId = department.value?.round_department_id
+  if (
+    !roundDepartmentId
+    || !canCompleteDepartment.value
+    || completingDepartment.value
+  ) {
+    return
+  }
+
+  completingDepartment.value = true
+  message.value = ''
+  errorMessage.value = ''
+
+  try {
+    const result = await apiRequest(
+      `${roundUrl()}/departments/${roundDepartmentId}/complete`,
+      { method: 'POST' },
+    )
+    department.value.status = result.status
+    message.value = 'Afdelingen er markeret som færdiggjort.'
+  } catch (error) {
+    errorMessage.value =
+      error instanceof Error
+        ? error.message
+        : 'Kunne ikke færdigmelde afdelingen.'
+  } finally {
+    completingDepartment.value = false
   }
 }
 
@@ -419,13 +462,6 @@ watch(
         <h2>{{ departmentName }}</h2>
         <p>Gennemgå, ret eller tilføj afdelingens indberetninger.</p>
       </div>
-      <button
-        class="action-button action-button--primary"
-        type="button"
-        @click="showCreateForm = !showCreateForm"
-      >
-        {{ showCreateForm ? 'Luk ny række' : 'Tilføj række' }}
-      </button>
     </header>
 
     <aside class="department-review-contacts">
@@ -553,6 +589,16 @@ watch(
       </form>
     </aside>
 
+    <div class="department-review-actions">
+      <button
+        class="action-button action-button--primary"
+        type="button"
+        @click="showCreateForm = !showCreateForm"
+      >
+        {{ showCreateForm ? 'Luk ny række' : 'Tilføj række' }}
+      </button>
+    </div>
+
     <p v-if="loading">Henter rækker …</p>
     <p v-if="message" role="status">{{ message }}</p>
     <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
@@ -561,6 +607,30 @@ watch(
     <p v-if="!loading && changes.length === 0 && !showCreateForm">
       Der er ingen indberettede rækker for afdelingen.
     </p>
+    <div
+      v-if="!loading && (canCompleteDepartment || (
+        changes.length === 0 && department?.status === 'completed'
+      ))"
+      class="department-completion"
+    >
+      <span v-if="department.status === 'completed'" class="status-badge status-badge--approved">
+        Afdelingen er færdiggjort
+      </span>
+      <template v-else>
+        <p>
+          Der er ingen ændringer at gennemgå. Færdigmelding ændrer ikke
+          indberetningens modtagelsesstatus.
+        </p>
+        <button
+          class="action-button action-button--primary"
+          type="button"
+          :disabled="completingDepartment"
+          @click="completeDepartment"
+        >
+          {{ completingDepartment ? 'Gemmer …' : 'Markér afdeling som færdiggjort' }}
+        </button>
+      </template>
+    </div>
 
     <div v-if="changes.length || showCreateForm" class="review-table-scroll">
       <table class="review-table">
@@ -612,6 +682,19 @@ watch(
                 placeholder="Noter"
                 rows="2"
               />
+              <input
+                v-model="createForm.contact_name"
+                aria-label="Udfyldt af"
+                placeholder="Udfyldt af (valgfrit)"
+                maxlength="150"
+              >
+              <input
+                v-model="createForm.contact_phone"
+                aria-label="Telefon"
+                placeholder="Telefon (valgfrit)"
+                type="tel"
+                maxlength="50"
+              >
             </td>
             <td>
               <input

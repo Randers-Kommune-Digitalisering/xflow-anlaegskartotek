@@ -11,7 +11,9 @@ from models import (
     DepartmentContact,
     DepartmentStatus,
     HandlingMethod,
+    ReportedChange,
     RoundDepartment,
+    Submission,
 )
 
 
@@ -86,6 +88,7 @@ def list_round_departments(annual_round_id: int) -> tuple[Response, int]:
                     "department_id": round_department.department_id,
                     "name": center_name,
                     "handling_method": round_department.handling_method.value,
+                    "status": round_department.status.value,
                     "contacts": contacts_by_department[
                         round_department.department_id
                     ],
@@ -96,6 +99,59 @@ def list_round_departments(annual_round_id: int) -> tuple[Response, int]:
                 round_department
                 for round_department, _ in rows
             ]),
+        }), 200
+
+
+def complete_round_department(
+        annual_round_id: int,
+        round_department_id: int,
+) -> tuple[Response, int]:
+    """Mark a department with no reported changes as completed.
+
+    :param annual_round_id: ID of the annual round.
+    :param round_department_id: ID of the department's round participation.
+    :return: Completion status and HTTP status code.
+    """
+    with get_database_manager().get_session() as session:
+        round_department = session.get(RoundDepartment, round_department_id)
+        if (
+            round_department is None
+            or round_department.annual_round_id != annual_round_id
+        ):
+            return jsonify({"error": "Department not found in this round"}), 404
+
+        if round_department.status == DepartmentStatus.COMPLETED:
+            return jsonify({
+                "round_department_id": round_department.id,
+                "status": round_department.status.value,
+            }), 200
+
+        has_reported_changes = session.scalar(
+            select(ReportedChange.id)
+            .join(Submission, ReportedChange.submission_id == Submission.id)
+            .where(Submission.round_department_id == round_department.id)
+            .limit(1),
+        ) is not None
+
+        can_complete = (
+            round_department.status == DepartmentStatus.ANSWERED
+            or round_department.handling_method == HandlingMethod.MEETING
+        )
+        if has_reported_changes or not can_complete:
+            return jsonify({
+                "error": (
+                    "Only departments with no reported changes that have "
+                    "received a response or are selected for a meeting can "
+                    "be completed."
+                ),
+            }), 409
+
+        round_department.status = DepartmentStatus.COMPLETED
+        session.commit()
+
+        return jsonify({
+            "round_department_id": round_department.id,
+            "status": round_department.status.value,
         }), 200
 
 

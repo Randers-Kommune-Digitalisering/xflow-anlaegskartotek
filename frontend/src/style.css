@@ -1,4 +1,7 @@
 :root {
+  --randers-color-primary: #2f469c;
+  --randers-color-dark: #243576;
+  --randers-color-light: #6f7eb4;
   font-family: "Segoe UI", Arial, sans-serif;
   color: #263445;
   background: #f3f6f9;
@@ -8,6 +11,15 @@
 
 * {
   box-sizing: border-box;
+}
+
+a,
+a:focus {
+  color: var(--randers-color-primary);
+}
+
+a:hover {
+  color: var(--randers-color-light);
 }
 
 body {
@@ -28,7 +40,7 @@ main {
 
 h1 {
   margin: 0 0 24px;
-  color: #17466b;
+  color: var(--randers-color-primary);
   font-size: 28px;
   font-weight: 600;
 }
@@ -76,7 +88,7 @@ section {
 
 h2 {
   margin: 0 0 16px;
-  color: #17466b;
+  color: var(--randers-color-primary);
   font-size: 22px;
 }
 
@@ -153,7 +165,7 @@ button {
   padding: 8px 12px;
   border: 0;
   border-radius: 6px;
-  background: #17466b;
+  background: var(--randers-color-primary);
   color: #fff;
   font: inherit;
   font-size: 14px;
@@ -161,7 +173,7 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background: #123b59;
+  background: var(--randers-color-light);
 }
 
 button:disabled {
@@ -183,7 +195,7 @@ button:disabled {
   overflow: hidden;
   border-radius: 6px;
   background: #e8eef3;
-  color: #17466b;
+  color: var(--randers-color-primary);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -194,7 +206,7 @@ button:disabled {
 }
 
 .file-picker:focus-within {
-  outline: 2px solid #17466b;
+  outline: 2px solid var(--randers-color-primary);
   outline-offset: 2px;
 }
 
@@ -228,7 +240,7 @@ button:disabled {
 
 .import-requirements summary {
   padding: 12px 16px;
-  color: #17466b;
+  color: var(--randers-color-primary);
   font-weight: 600;
   cursor: pointer;
 }
@@ -288,7 +300,18 @@ select:disabled {
   justify-content: space-between;
   gap: 24px;
   padding: 16px max(16px, calc((100% - 1440px) / 2));
-  background: #17466b;
+  background: var(--randers-color-primary);
+}
+
+.randers-logo {
+  flex: 0 0 20rem;
+  width: 20rem;
+  height: 4.5rem;
+  background-image: url("https://www.randers.dk/static/logo.svg");
+  background-position: 1.5rem 0.5rem;
+  background-size: 85%;
+  background-repeat: no-repeat;
+  filter: brightness(0) saturate(100%) invert(20%) sepia(9%) saturate(7487%) hue-rotate(200deg) brightness(94%) contrast(95%);
 }
 
 .app-shell > header h1 {
@@ -323,7 +346,7 @@ select:disabled {
 
 .app-navigation__link.router-link-active {
   background: #fff;
-  color: #17466b;
+  color: var(--randers-color-primary);
 }
 
 .app-navigation__link:focus-visible {
@@ -352,17 +375,17 @@ select:disabled {
 
 .round-navigation__link:hover {
   background: #edf3f8;
-  color: #17466b;
+  color: var(--randers-color-light);
 }
 
 .round-navigation__link.router-link-active {
-  border-bottom-color: #17466b;
+  border-bottom-color: var(--randers-color-primary);
   background: #edf3f8;
-  color: #17466b;
+  color: var(--randers-color-primary);
 }
 
 .round-navigation__link:focus-visible {
-  outline: 2px solid #17466b;
+  outline: 2px solid var(--randers-color-primary);
   outline-offset: 2px;
 }
 
@@ -402,9 +425,14 @@ select:disabled {
 }
 
 .department-contact a {
-  color: #17466b;
+  color: var(--randers-color-primary);
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+
+.department-contact a:hover,
+.contact-chip a:hover {
+  color: var(--randers-color-light);
 }
 
 .department-contact-empty {
@@ -425,14 +453,20 @@ select:disabled {
   justify-content: space-between;
 }
 
+.department-review-contacts__heading strong {
+  color: #263445;
+  font-size: 16px;
+}
+
 .department-review-contacts__note {
-  margin: 8px 0;
+  margin: 0;
   color: #526579;
   font-size: 13px;
 }
 
 .contact-chip__actions {
-  margin-top: 6px;
+  grid-area: actions;
+  margin: 0;
 }
 
 .contact-chip__actions .action-button,
@@ -474,7 +508,7 @@ select:disabled {
   border: 1px solid #cbd9e4;
   border-radius: 7px;
   background: #fff;
-  color: #17466b;
+  color: var(--randers-color-primary);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -492,9 +526,9 @@ select:disabled {
 }
 
 .department-review-link:hover {
-  border-color: #17466b;
+  border-color: var(--randers-color-primary);
   background: #edf3f8;
-  color: #123b59;
+  color: var(--randers-color-light);
 }
 
 .department-review-link:hover span {
@@ -502,7 +536,7 @@ select:disabled {
 }
 
 .department-review-link:focus-visible {
-  outline: 2px solid #17466b;
+  outline: 2px solid var(--randers-color-primary);
   outline-offset: 3px;
 }
 
@@ -528,7 +562,7 @@ select:disabled {
 
 .reported-change h3 {
   margin: 0 0 12px;
-  color: #17466b;
+  color: var(--randers-color-primary);
   font-size: 18px;
 }
 
@@ -556,7 +590,7 @@ select:disabled {
 
 .change-form h3 {
   margin: 0;
-  color: #17466b;
+  color: var(--randers-color-primary);
   font-size: 17px;
 }
 
@@ -623,12 +657,12 @@ select:disabled {
 }
 
 .action-button--primary {
-  background: #17466b;
+  background: var(--randers-color-primary);
   color: #fff;
 }
 
 .action-button--primary:hover:not(:disabled) {
-  background: #123b59;
+  background: var(--randers-color-light);
 }
 
 .action-button--secondary {
@@ -660,7 +694,7 @@ select:disabled {
 }
 
 .action-button:focus-visible {
-  outline: 2px solid #17466b;
+  outline: 2px solid var(--randers-color-primary);
   outline-offset: 3px;
 }
 
@@ -683,12 +717,13 @@ select:disabled {
 
 .department-review-contacts {
   display: grid;
-  gap: 10px;
-  margin-bottom: 20px;
-  padding: 14px 16px;
-  border: 1px solid #d8e1e9;
-  border-radius: 8px;
-  background: #f7fafc;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 18px 20px;
+  border: 1px solid #e3e9ef;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgb(25 45 65 / 5%);
 }
 
 .department-review-contacts > strong {
@@ -697,24 +732,60 @@ select:disabled {
 }
 
 .contact-chip-list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 8px;
 }
 
 .contact-chip {
   display: grid;
-  gap: 2px;
-  padding: 8px 11px;
-  border: 1px solid #e3e9ef;
-  border-radius: 7px;
-  background: #fff;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name actions"
+    "email actions";
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border: 1px solid #e7edf2;
+  border-radius: 8px;
+  background: #f8fafc;
   font-size: 13px;
 }
 
+.contact-chip > span {
+  grid-area: name;
+  color: #263445;
+  font-weight: 600;
+}
+
 .contact-chip a {
-  color: #17466b;
+  grid-area: email;
+  color: var(--randers-color-primary);
   overflow-wrap: anywhere;
+}
+
+.department-review-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: -2px 0 20px;
+}
+
+.department-completion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border: 1px solid #d8e1e9;
+  border-radius: 8px;
+  background: #f7fafc;
+}
+
+.department-completion p {
+  margin: 0;
+  color: #526579;
 }
 
 .review-table-scroll {
@@ -766,6 +837,24 @@ select:disabled {
 
 .review-table__edit-row td {
   background: #f7fafc;
+}
+
+.review-table__optional-fields > td {
+  background: #f7fafc;
+}
+
+.review-create-optional-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 360px));
+  gap: 12px;
+}
+
+.review-create-optional-fields label {
+  display: grid;
+  gap: 5px;
+  color: #344b60;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .review-table td.review-table__actions {
@@ -843,6 +932,26 @@ select:disabled {
   color: #344b60;
 }
 
+.department-status--sent {
+  background: #eaf3ff;
+  color: #214f81;
+}
+
+.department-status--answered {
+  background: #edf3f8;
+  color: #344b60;
+}
+
+.department-status--under_review {
+  background: #fff8e7;
+  color: #8a5a00;
+}
+
+.department-status--completed {
+  background: #edf8f1;
+  color: #17633a;
+}
+
 .action-button--clarify {
   background: #8a5a00;
   color: #fff;
@@ -858,7 +967,7 @@ select:disabled {
 
 .review-history-row h3 {
   margin-top: 0;
-  color: #17466b;
+  color: var(--randers-color-primary);
   font-size: 15px;
 }
 
@@ -894,5 +1003,21 @@ select:disabled {
   .review-history-entry,
   .review-history-values {
     grid-template-columns: 1fr;
+  }
+
+  .department-review-contacts {
+    padding: 14px;
+  }
+
+  .contact-chip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "name"
+      "email"
+      "actions";
+  }
+
+  .review-create-optional-fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

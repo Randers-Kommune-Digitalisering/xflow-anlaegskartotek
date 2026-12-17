@@ -1,6 +1,7 @@
 <template>
   <div class="app-shell">
     <header>
+      <span class="randers-logo" aria-hidden="true" />
       <h1>Anlægskartotek</h1>
 
       <nav class="app-navigation" aria-label="Hovedmenu">

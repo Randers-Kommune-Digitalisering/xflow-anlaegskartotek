@@ -5,6 +5,7 @@ from flask import Blueprint, Response
 from controllers.admin_controllers import send_xflow_invitations
 from controllers.department_controllers import (
     add_department_contact,
+    complete_round_department,
     list_round_departments,
     remove_department_contact,
     update_contact,
@@ -86,6 +87,21 @@ def update_round_department_handling_method_endpoint(
 ) -> tuple[Response, int]:
     """Update a center's handling method."""
     return update_round_department_handling_method(
+        annual_round_id=annual_round_id,
+        round_department_id=round_department_id,
+    )
+
+
+@api.post(
+    "/annual-rounds/<int:annual_round_id>/departments/"
+    "<int:round_department_id>/complete",
+)
+def complete_round_department_endpoint(
+    annual_round_id: int,
+    round_department_id: int,
+) -> tuple[Response, int]:
+    """Mark a department as completed."""
+    return complete_round_department(
         annual_round_id=annual_round_id,
         round_department_id=round_department_id,
     )

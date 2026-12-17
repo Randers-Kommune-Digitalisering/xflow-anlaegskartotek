@@ -11,6 +11,14 @@ const savingDepartmentId = ref(null)
 const departmentMessage = ref('')
 const departmentError = ref('')
 
+const departmentStatusLabels = {
+  pending: 'Afventer',
+  sent: 'Invitation sendt',
+  answered: 'Modtaget',
+  under_review: 'Under gennemgang',
+  completed: 'Færdiggjort',
+}
+
 async function loadRoundDepartments() {
   const roundId = route.params.roundId
   departmentOverview.value = null
@@ -121,6 +129,7 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
       <thead>
         <tr>
           <th>Afdeling</th>
+          <th>Status</th>
           <th>Kontaktpersoner</th>
           <th>Håndteringsmetode</th>
           <th>Indberetninger</th>
@@ -132,6 +141,14 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
           :key="roundDepartment.round_department_id"
         >
           <td>{{ roundDepartment.name }}</td>
+          <td>
+            <span
+              class="status-badge"
+              :class="`department-status--${roundDepartment.status}`"
+            >
+              {{ departmentStatusLabels[roundDepartment.status] ?? roundDepartment.status }}
+            </span>
+          </td>
           <td>
             <div
               v-if="roundDepartment.contacts.length"
@@ -160,7 +177,7 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
             >
               <option value="manual">Afventer valg</option>
               <option value="xflow">Mail</option>
-              <option value="meeting">Møde</option>
+              <option value="meeting">Møde/Manuel</option>
             </select>
           </td>
           <td>
