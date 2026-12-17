@@ -32,7 +32,6 @@ HEADER_FILL = PatternFill(
 HEADER_FONT = Font(color="FFFFFF", bold=True)
 TITLE_FONT = Font(size=14, bold=True, color="1F4E78")
 LABEL_FONT = Font(color="1F4E78", bold=True)
-
 PROPERTY = "Ejendom"
 TECHNICAL = "Teknisk anlæg"
 INVENTORY = "Inventar"
@@ -124,17 +123,52 @@ def create_approved_changes_excel(
     workbook = Workbook()
     workbook.remove(workbook.active)
 
-    _write_property_sheet(workbook=workbook, rows=rows)
-    _write_technical_sheet(workbook=workbook, rows=rows)
-    _write_inventory_sheet(workbook=workbook, rows=rows)
+    asset_columns = [
+        ("Anlægstype", "category"),
+        ("Beskrivelse", "description"),
+        ("Bilagsnr.", "voucher_number"),
+        ("Dato", "change_date"),
+        ("Pris", "amount"),
+        ("Årgang", "year"),
+        ("Afdeling", "department"),
+        ("Udfyldt af", "contact_name"),
+        ("Telefon", "contact_phone"),
+    ]
+    _write_change_sheet(
+        workbook=workbook,
+        title="Anskaffelser",
+        rows=rows,
+        change_type=ChangeType.ACQUISITION,
+        columns=asset_columns,
+    )
+    _write_change_sheet(
+        workbook=workbook,
+        title="Afgange",
+        rows=rows,
+        change_type=ChangeType.DISPOSAL,
+        columns=asset_columns,
+    )
+    _write_change_sheet(
+        workbook=workbook,
+        title="Ændringer",
+        rows=rows,
+        change_type=ChangeType.IMPROVEMENT,
+        columns=[
+            ("Anlægstype", "category"),
+            ("Beskrivelse", "description"),
+            ("Bilagsnr.", "voucher_number"),
+            ("Dato", "change_date"),
+            ("Pris", "amount"),
+            ("Bemærkninger", "remarks"),
+            ("Afdeling", "department"),
+            ("Udfyldt af", "contact_name"),
+            ("Telefon", "contact_phone"),
+        ],
+    )
     _write_leasing_sheet(workbook=workbook, rows=rows)
 
-    if not workbook.worksheets:
-        sheet = workbook.create_sheet("Godkendte ændringer")
-        sheet["A1"] = "Ingen godkendte ændringer i denne års-runde."
-
     for sheet in workbook.worksheets:
-        sheet.freeze_panes = "A3"
+        sheet.freeze_panes = "A2"
         sheet.sheet_view.showGridLines = True
         _auto_adjust_columns(sheet=sheet)
 
@@ -150,7 +184,7 @@ def _make_export_row(
     contact_name: str | None,
     contact_phone: str | None,
 ) -> dict[str, object]:
-    """Convert a database change to a row for the existing workbook layout.
+    """Convert a database change to a row for the Excel export.
 
     :param change: The reported change object from the database.
     :param department_name: The name of the department associated with the change.
@@ -171,6 +205,11 @@ def _make_export_row(
         "amount": change.amount,
         "year": _value_after_label(text=detail, label="Årgang"),
         "remarks": detail,
+        "leasing_type": (
+            "Indgået"
+            if change.change_type == ChangeType.LEASE_AGREEMENT
+            else "Opsagt"
+        ),
         "department": department_name,
         "contact_name": contact_name or "",
         "contact_phone": contact_phone or "",
@@ -235,24 +274,52 @@ def _value_after_label(text: str, label: str) -> str:
     return ""
 
 
+def _records_for_type(
+    rows: Sequence[dict[str, object]],
+    change_type: ChangeType,
+) -> list[dict[str, object]]:
+    """
+    Filter rows for a specific change type.
+
+    :param rows: The list of rows to filter.
+    :param change_type: The change type to filter by.
+    :return: A list of rows matching the specified change type.
+    """
+    return [
+        row
+        for row in rows
+        if row["change_type"] == change_type
+    ]
+
+
 def _records_for(
     rows: Sequence[dict[str, object]],
     category: str,
     change_type: ChangeType,
 ) -> list[dict[str, object]]:
-    """
-    Filter rows for a specific category and change type.
-
-    :param rows: The list of rows to filter.
-    :param category: The category to filter by.
-    :param change_type: The change type to filter by.
-    :return: A list of rows matching the specified category and change type.
-    """
+    """Filter rows for a category and change type."""
     return [
         row
         for row in rows
         if row["category"] == category and row["change_type"] == change_type
     ]
+
+
+def _write_change_sheet(
+    workbook: Workbook,
+    title: str,
+    rows: Sequence[dict[str, object]],
+    change_type: ChangeType,
+    columns: Sequence[tuple[str, str]],
+) -> None:
+    """Write all changes of one type to a consistently structured sheet."""
+    sheet = workbook.create_sheet(title)
+    _write_table(
+        sheet=sheet,
+        start_row=1,
+        records=_records_for_type(rows=rows, change_type=change_type),
+        columns=columns,
+    )
 
 
 def _write_property_sheet(
@@ -424,24 +491,22 @@ def _write_leasing_sheet(
     workbook: Workbook,
     rows: Sequence[dict[str, object]],
 ) -> None:
-    """
-    Write the leasing sheet to the workbook.
-
-    :param workbook: The workbook to write to.
-    :param rows: The rows of data to include in the sheet.
-    """
+    """Write leasing agreements and terminations to one worksheet."""
     sheet = workbook.create_sheet("Leasingaftaler")
-    row_number = 1
-
-    row_number = _write_section(
+    records = [
+        row
+        for row in rows
+        if row["change_type"] in (
+            ChangeType.LEASE_AGREEMENT,
+            ChangeType.LEASE_TERMINATION,
+        )
+    ]
+    _write_table(
         sheet=sheet,
-        start_row=row_number,
-        title="Indgåede leasingaftaler",
-        records=_records_for(
-            rows=rows,
-            category=LEASING,
-            change_type=ChangeType.LEASE_AGREEMENT),
+        start_row=1,
+        records=records,
         columns=[
+            ("Leasingtype", "leasing_type"),
             ("Beskrivelse", "description"),
             ("Bemærkninger", "remarks"),
             ("Afdeling", "department"),
@@ -449,25 +514,6 @@ def _write_leasing_sheet(
             ("Telefon", "contact_phone"),
         ],
     )
-    row_number = _write_section(
-        sheet=sheet,
-        start_row=row_number,
-        title="Opsagte leasingaftaler",
-        records=_records_for(
-            rows=rows,
-            category=LEASING,
-            change_type=ChangeType.LEASE_TERMINATION),
-        columns=[
-            ("Beskrivelse", "description"),
-            ("Bemærkninger", "remarks"),
-            ("Afdeling", "department"),
-            ("Udfyldt af", "contact_name"),
-            ("Telefon", "contact_phone"),
-        ],
-    )
-
-    if row_number == 1:
-        workbook.remove(sheet)
 
 
 def _write_section(

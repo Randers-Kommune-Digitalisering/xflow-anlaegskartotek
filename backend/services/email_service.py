@@ -293,7 +293,7 @@ class AssetEmailService:
         ">
             Beskyttelse af dine personlige oplysninger er vigtig for os.<br>
             På https://www.rander.dk/databeskyttelse kan du læse om, hvordan
-            Randers Kommune behandler dine personoplysninger. 
+            Randers Kommune behandler dine personoplysninger.
         </span>
 
         </p>
