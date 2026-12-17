@@ -465,7 +465,7 @@ watch(
     </header>
 
     <aside class="department-review-contacts">
-      <div class="department-review-contacts__heading">
+      <div class="department-review-contacts__heading button-group">
         <strong>Kontaktpersoner</strong>
         <button
           class="action-button action-button--secondary"
@@ -503,7 +503,7 @@ watch(
                   required
                 >
               </label>
-              <div class="contact-editor__actions">
+              <div class="contact-editor__actions button-group">
                 <button
                   class="action-button action-button--primary"
                   type="submit"
@@ -525,7 +525,7 @@ watch(
           <template v-else>
             <span>{{ contact.name }}</span>
             <a :href="`mailto:${contact.email}`">{{ contact.email }}</a>
-            <div class="contact-chip__actions">
+            <div class="contact-chip__actions button-group">
               <button
                 class="action-button action-button--secondary"
                 type="button"
@@ -568,7 +568,7 @@ watch(
         </label>
         <p class="department-review-contacts__note">
         </p>
-        <div class="contact-editor__actions">
+        <div class="contact-editor__actions button-group">
           <button
             class="action-button action-button--primary"
             type="submit"
@@ -588,7 +588,7 @@ watch(
       </form>
     </aside>
 
-    <div class="department-review-actions">
+    <div class="department-review-actions button-group">
       <button
         class="action-button action-button--primary"
         type="button"
@@ -829,7 +829,7 @@ watch(
 
               <td class="review-table__actions">
                 <template v-if="editingId === change.id">
-                  <div class="review-table__action-group">
+                  <div class="review-table__action-group button-group">
                     <button
                       class="action-button action-button--primary"
                       type="button"
@@ -849,7 +849,7 @@ watch(
                   </div>
                 </template>
                 <template v-else>
-                  <div class="review-table__action-group">
+                  <div class="review-table__action-group button-group">
                     <button
                       class="action-button action-button--secondary"
                       type="button"

@@ -140,7 +140,7 @@ watch(
           før du tilknytter indsendelsen.
         </p>
 
-        <div class="unmatched-submission__actions">
+        <div class="unmatched-submission__actions button-group">
           <label :for="`department-${report.id}`">
             Vælg afdeling
             <select

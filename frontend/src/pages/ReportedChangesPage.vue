@@ -418,7 +418,7 @@ watch(
             </td>
 
             <td class="review-table__actions">
-              <div class="review-table__action-group">
+              <div class="review-table__action-group button-group">
                 <template v-if="editingId === change.id">
                   <button
                     class="action-button action-button--primary"
