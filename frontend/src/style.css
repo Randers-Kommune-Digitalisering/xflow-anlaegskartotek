@@ -412,6 +412,149 @@ select:disabled {
   color: #526579;
 }
 
+.annual-round-date {
+  min-width: 150px;
+  padding: 7px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #fff;
+  color: #263445;
+  font: inherit;
+}
+
+.annual-round-actions {
+  min-width: 320px;
+  white-space: nowrap;
+}
+
+.annual-round-actions button + button {
+  margin-left: 6px;
+}
+
+.invitation-page__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.invitation-page__heading h2,
+.invitation-page__heading p {
+  margin-bottom: 0;
+}
+
+.invitation-page__heading p {
+  margin-top: 6px;
+  color: #526579;
+}
+
+.invitation-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.invitation-summary > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid #d8e1e9;
+  border-radius: 9px;
+  background: #f7fafc;
+}
+
+.invitation-summary strong {
+  color: var(--randers-color-primary);
+  font-size: 24px;
+}
+
+.invitation-summary span,
+.invitation-department p {
+  color: #526579;
+}
+
+.invitation-blockers {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid #edc0c0;
+  border-radius: 8px;
+  background: #fff0f0;
+  color: #7d2424;
+}
+
+.invitation-blockers ul,
+.invitation-results ul {
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+
+.invitation-department-list {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 24px;
+}
+
+.invitation-department {
+  padding: 14px 16px;
+  border: 1px solid #e3e9ef;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.invitation-department__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invitation-department ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+
+.invitation-department p {
+  margin: 10px 0 0;
+}
+
+.invitation-preview,
+.invitation-results {
+  margin-top: 24px;
+}
+
+.invitation-preview__select {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+  margin: 12px 0;
+  color: #344b60;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.invitation-preview__select select {
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #263445;
+  font: inherit;
+}
+
+.invitation-preview__frame {
+  display: block;
+  width: 100%;
+  min-height: 720px;
+  border: 1px solid #d8e1e9;
+  border-radius: 8px;
+  background: #fff;
+}
+
 @media (max-width: 700px) {
   .app-shell > header {
     align-items: flex-start;

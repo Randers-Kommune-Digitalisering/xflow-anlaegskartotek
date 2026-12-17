@@ -4,8 +4,12 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 const annualRounds = ref([])
+const dateForms = ref({})
 const loading = ref(true)
 const errorMessage = ref('')
+const message = ref('')
+const savingRoundId = ref(null)
+const activatingRoundId = ref(null)
 const statusLabels = {
   draft: 'Kladde',
   active: 'Aktiv',
@@ -13,6 +17,8 @@ const statusLabels = {
 }
 
 async function loadAnnualRounds() {
+  errorMessage.value = ''
+  message.value = ''
   try {
     const response = await fetch('/api/annual-rounds')
 
@@ -22,11 +28,132 @@ async function loadAnnualRounds() {
 
     const result = await response.json()
     annualRounds.value = result.annual_rounds
+    dateForms.value = Object.fromEntries(
+      annualRounds.value.map((round) => [
+        round.id,
+        {
+          start_date: round.start_date ?? '',
+          deadline: round.deadline ?? '',
+        },
+      ]),
+    )
   } catch (error) {
     console.error('Kunne ikke hente regnskabsår:', error)
     errorMessage.value = 'Kunne ikke hente regnskabsår. Kontrollér at backend kører.'
   } finally {
     loading.value = false
+  }
+}
+
+function apiErrorMessage(error) {
+  const messages = {
+    'Both start_date and deadline are required':
+      'Startdato og frist skal begge være med i gemningen.',
+    'The deadline cannot be before the start date':
+      'Fristen kan ikke ligge før startdatoen.',
+    'Set both the start date and deadline first':
+      'Angiv både startdato og frist, før regnskabsåret aktiveres.',
+    'Activate a completed asset import first':
+      'Vælg først en færdigbehandlet import under Imports.',
+    'Only draft annual rounds can be activated':
+      'Kun regnskabsår i kladdestatus kan aktiveres.',
+    'Completed annual rounds cannot be changed':
+      'Afsluttede regnskabsår kan ikke ændres.',
+  }
+  return error instanceof Error
+    ? messages[error.message] ?? error.message
+    : 'Handlingen kunne ikke gennemføres.'
+}
+
+async function saveDates(round) {
+  if (
+    savingRoundId.value !== null
+    || activatingRoundId.value !== null
+    || round.status === 'completed'
+  ) {
+    return
+  }
+
+  savingRoundId.value = round.id
+  errorMessage.value = ''
+  message.value = ''
+
+  try {
+    const response = await fetch(`/api/annual-rounds/${round.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dateForms.value[round.id]),
+    })
+    const result = await response.json()
+
+    if (!response.ok) {
+      throw new Error(result.error ?? `HTTP ${response.status}`)
+    }
+
+    round.start_date = result.start_date
+    round.deadline = result.deadline
+    dateForms.value[round.id] = {
+      start_date: result.start_date ?? '',
+      deadline: result.deadline ?? '',
+    }
+    message.value = `Datoerne for ${round.name} er gemt.`
+  } catch (error) {
+    errorMessage.value = apiErrorMessage(error)
+  } finally {
+    savingRoundId.value = null
+  }
+}
+
+async function activateRound(round) {
+  if (
+    round.status !== 'draft'
+    || savingRoundId.value !== null
+    || activatingRoundId.value !== null
+  ) {
+    return
+  }
+
+  const dates = dateForms.value[round.id]
+  if (!dates.start_date || !dates.deadline) {
+    errorMessage.value = 'Angiv og gem både startdato og frist først.'
+    return
+  }
+  if (
+    dates.start_date !== (round.start_date ?? '')
+    || dates.deadline !== (round.deadline ?? '')
+  ) {
+    errorMessage.value = 'Gem datoerne, før regnskabsåret aktiveres.'
+    return
+  }
+
+  const confirmed = window.confirm(
+    `Aktivér ${round.name}? Regnskabsåret kan herefter modtage XFlow-indberetninger.`,
+  )
+  if (!confirmed) {
+    return
+  }
+
+  activatingRoundId.value = round.id
+  errorMessage.value = ''
+  message.value = ''
+
+  try {
+    const response = await fetch(
+      `/api/annual-rounds/${round.id}/activate`,
+      { method: 'POST' },
+    )
+    const result = await response.json()
+
+    if (!response.ok) {
+      throw new Error(result.error ?? `HTTP ${response.status}`)
+    }
+
+    round.status = result.status
+    message.value = `${round.name} er nu aktivt.`
+  } catch (error) {
+    errorMessage.value = apiErrorMessage(error)
+  } finally {
+    activatingRoundId.value = null
   }
 }
 
@@ -43,12 +170,20 @@ onMounted(loadAnnualRounds)
 <template>
   <main>
     <h1>Regnskabsår</h1>
+    <p>
+      Her vises de regnskabsår, der allerede findes i systemet. Gem datoerne
+      for kladden, og aktivér regnskabsåret, når en færdig import er valgt.
+    </p>
 
     <p v-if="loading">Henter regnskabsår …</p>
-    <p v-else-if="errorMessage">{{ errorMessage }}</p>
-    <p v-else-if="annualRounds.length === 0">Der er ingen regnskabsår endnu.</p>
+    <p v-else-if="errorMessage" role="alert">{{ errorMessage }}</p>
+    <p v-else-if="annualRounds.length === 0">
+      Der er ingen regnskabsår endnu.
+    </p>
 
-    <table v-else>
+    <template v-else>
+      <p v-if="message" role="status">{{ message }}</p>
+      <table>
       <thead>
         <tr>
           <th>År</th>
@@ -63,14 +198,60 @@ onMounted(loadAnnualRounds)
         <tr v-for="round in annualRounds" :key="round.id">
           <td>{{ round.fiscal_year }}</td>
           <td>{{ round.name }}</td>
-          <td>{{ round.start_date || '—' }}</td>
-          <td>{{ round.deadline || '—' }}</td>
-          <td>{{ statusLabels[round.status] ?? round.status }}</td>
           <td>
-            <button @click="openRound(round)">Vis detaljer</button>
+            <input
+              v-model="dateForms[round.id].start_date"
+              class="annual-round-date"
+              type="date"
+              aria-label="Startdato"
+              :disabled="round.status === 'completed'
+                || savingRoundId !== null
+                || activatingRoundId !== null"
+            >
+          </td>
+          <td>
+            <input
+              v-model="dateForms[round.id].deadline"
+              class="annual-round-date"
+              type="date"
+              aria-label="Frist"
+              :disabled="round.status === 'completed'
+                || savingRoundId !== null
+                || activatingRoundId !== null"
+            >
+          </td>
+          <td>{{ statusLabels[round.status] ?? round.status }}</td>
+          <td class="annual-round-actions">
+            <button
+              type="button"
+              :disabled="round.status === 'completed'
+                || savingRoundId !== null
+                || activatingRoundId !== null"
+              @click="saveDates(round)"
+            >
+              {{ savingRoundId === round.id ? 'Gemmer …' : 'Gem datoer' }}
+            </button>
+            <button
+              v-if="round.status === 'draft'"
+              type="button"
+              class="action-button action-button--secondary"
+              :disabled="!dateForms[round.id].start_date
+                || !dateForms[round.id].deadline
+                || dateForms[round.id].start_date !== (round.start_date ?? '')
+                || dateForms[round.id].deadline !== (round.deadline ?? '')
+                || savingRoundId !== null
+                || activatingRoundId !== null"
+              @click="activateRound(round)"
+            >
+              {{ activatingRoundId === round.id ? 'Aktiverer …' : 'Aktivér' }}
+            </button>
+            <button type="button" @click="openRound(round)">
+              Vis detaljer
+            </button>
           </td>
         </tr>
       </tbody>
-    </table>
+      </table>
+    </template>
   </main>
 </template>

@@ -6,6 +6,7 @@ import DepartmentsPage from '../pages/DepartmentsPage.vue'
 import DepartmentReviewPage from '../pages/DepartmentReviewPage.vue'
 import ImportsPage from '../pages/ImportsPage.vue'
 import ReportedChangesPage from '../pages/ReportedChangesPage.vue'
+import InvitationPage from '../pages/InvitationPage.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -41,6 +42,11 @@ const router = createRouter({
           path: 'reported-changes',
           component: ReportedChangesPage,
           name: 'annual-round-reported-changes',
+        },
+        {
+          path: 'invitations',
+          component: InvitationPage,
+          name: 'annual-round-invitations',
         },
         {
           path: 'export',

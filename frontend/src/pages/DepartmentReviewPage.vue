@@ -567,7 +567,6 @@ watch(
           >
         </label>
         <p class="department-review-contacts__note">
-          Hvis e-mailen allerede findes, genbruges den eksisterende globale kontakt.
         </p>
         <div class="contact-editor__actions">
           <button

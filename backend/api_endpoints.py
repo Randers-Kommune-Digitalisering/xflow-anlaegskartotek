@@ -2,7 +2,12 @@
 
 from flask import Blueprint, Response
 
-from controllers.admin_controllers import send_xflow_invitations
+from controllers.admin_controllers import (
+    activate_annual_round,
+    preview_xflow_invitations,
+    send_xflow_invitations,
+    update_annual_round_dates,
+)
 from controllers.department_controllers import (
     add_department_contact,
     complete_round_department,
@@ -39,6 +44,22 @@ api = Blueprint("xflow_anlaeg", __name__, url_prefix="/api")
 def list_annual_rounds_endpoint() -> tuple[Response, int]:
     """Return annual rounds."""
     return list_annual_rounds()
+
+
+@api.patch("/annual-rounds/<int:annual_round_id>")
+def update_annual_round_dates_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """Update an annual round's dates."""
+    return update_annual_round_dates(annual_round_id=annual_round_id)
+
+
+@api.post("/annual-rounds/<int:annual_round_id>/activate")
+def activate_annual_round_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """Activate a configured draft annual round."""
+    return activate_annual_round(annual_round_id=annual_round_id)
 
 
 @api.get("/annual-rounds/<int:annual_round_id>/departments")
@@ -125,6 +146,16 @@ def send_xflow_invitations_endpoint(
 ) -> tuple[Response, int]:
     """Send invitations for an annual round."""
     return send_xflow_invitations(annual_round_id=annual_round_id)
+
+
+@api.get(
+    "/annual-rounds/<int:annual_round_id>/xflow-invitations/preview",
+)
+def preview_xflow_invitations_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """Return a preview and the departments that will receive invitations."""
+    return preview_xflow_invitations(annual_round_id=annual_round_id)
 
 
 @api.post("/annual-rounds/<int:annual_round_id>/imports")

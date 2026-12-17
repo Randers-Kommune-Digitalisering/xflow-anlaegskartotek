@@ -27,9 +27,7 @@ class AssetEmailService:
     """Service for sending annual asset register emails."""
 
     def __init__(self) -> None:
-        self.email_sender = EmailSender(
-            smtp_server=current_app.config["SMTP_SERVER"],
-        )
+        self.email_sender: EmailSender | None = None
 
     @staticmethod
     def _format_danish_date(date_value: date, include_year: bool = True) -> str:
@@ -147,9 +145,9 @@ class AssetEmailService:
         :deadline: The deadline for submitting the asset information.
         :assets: The list of asset objects to be included in the email.
         """
-        deadline_text = self._format_danish_date(deadline=deadline)
+        deadline_text = self._format_danish_date(date_value=deadline)
         deadline_short = self._format_danish_date(
-            deadline=deadline,
+            date_value=deadline,
             include_year=False,
         )
 
@@ -331,6 +329,11 @@ class AssetEmailService:
             deadline=deadline,
             assets=assets,
         )
+
+        if self.email_sender is None:
+            self.email_sender = EmailSender(
+                smtp_server=current_app.config["SMTP_SERVER"],
+            )
 
         self.email_sender.send_email(
             recipients=[recipient],

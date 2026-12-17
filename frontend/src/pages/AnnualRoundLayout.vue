@@ -76,6 +76,12 @@ watch(roundId, loadRound, { immediate: true })
       >
         Ændringer
       </RouterLink>
+      <RouterLink
+        class="round-navigation__link"
+        :to="{ name: 'annual-round-invitations', params: { roundId } }"
+      >
+        Mailudsendelse
+      </RouterLink>
     </nav>
 
     <RouterView v-if="round" />
