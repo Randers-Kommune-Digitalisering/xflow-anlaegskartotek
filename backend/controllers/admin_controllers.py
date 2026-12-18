@@ -36,7 +36,7 @@ def create_annual_round() -> tuple[Response, int]:
         return jsonify({"error": "Expected a JSON object"}), 400
 
     fiscal_year = payload.get("fiscal_year")
-    if not isinstance(fiscal_year, bool) or not isinstance(fiscal_year, int):
+    if not isinstance(fiscal_year, int):
         return jsonify({"error": "Invalid fiscal_year"}), 400
 
     with get_database_manager().get_session() as session:
@@ -110,6 +110,7 @@ def update_annual_round_dates(
         annual_round = session.get(AnnualRound, annual_round_id)
         if annual_round is None:
             return jsonify({"error": "Annual round not found"}), 404
+
         if annual_round.status == RoundStatus.COMPLETED:
             return jsonify({
                 "error": "Completed annual rounds cannot be changed",
@@ -155,6 +156,7 @@ def activate_annual_round(
             return jsonify({
                 "error": "Set both the start date and deadline first",
             }), 409
+
         if annual_round.start_date > annual_round.deadline:
             return jsonify({
                 "error": "The deadline cannot be before the start date",
@@ -186,105 +188,76 @@ def activate_annual_round(
         }), 200
 
 
-@dataclass
-class _InvitationTarget:
-    """Active contacts and unsent recipients for one department."""
-
-    round_department: RoundDepartment
-    contacts: list[ContactPerson]
-    recipients: list[ContactPerson]
-    already_sent_count: int
-
-
-def _invitation_blockers(
-        session: Session,
-        annual_round: AnnualRound,
-) -> tuple[AssetImport | None, list[str]]:
-    """Return unmet send requirements and the completed active import."""
-    blockers = []
-    if annual_round.status != RoundStatus.ACTIVE:
-        blockers.append("Annual round is not active")
-    if annual_round.start_date is None:
-        blockers.append("Annual round start date not set")
-    if annual_round.deadline is None:
-        blockers.append("Annual round deadline not set")
-
-    if annual_round.active_import_id is None:
-        blockers.append("Annual round has no active asset import")
-        return None, blockers
-
-    asset_import = session.get(AssetImport, annual_round.active_import_id)
-    if (
-        asset_import is None
-        or asset_import.status != ImportStatus.COMPLETED
-    ):
-        blockers.append("Annual round has no completed active import")
-        return None, blockers
-
-    return asset_import, blockers
-
-
-def _invitation_targets(
-        session: Session,
+def pause_annual_round(
         annual_round_id: int,
-) -> list[_InvitationTarget]:
-    """Select XFlow contacts who have not received an invitation yet."""
-    round_departments = session.scalars(
-        select(RoundDepartment)
-        .where(
-            RoundDepartment.annual_round_id == annual_round_id,
-            RoundDepartment.handling_method == HandlingMethod.XFLOW,
+) -> tuple[Response, int]:
+    """Pause an active annual round."""
+    with get_database_manager().get_session() as session:
+        annual_round = session.get(AnnualRound, annual_round_id)
+        if annual_round is None:
+            return jsonify({"error": "Annual round not found"}), 404
+
+        if annual_round.status != RoundStatus.ACTIVE:
+            return jsonify({
+                "error": "Only active annual rounds can be paused",
+            }), 409
+
+        annual_round.status = RoundStatus.PAUSED
+        session.commit()
+
+        return jsonify({
+            "id": annual_round.id,
+            "status": annual_round.status.value,
+        }), 200
+
+
+def resume_annual_round(
+        annual_round_id: int,
+) -> tuple[Response, int]:
+    """Resume a paused annual round."""
+    with get_database_manager().get_session() as session:
+        annual_round = session.get(AnnualRound, annual_round_id)
+        if annual_round is None:
+            return jsonify({"error": "Annual round not found"}), 404
+
+        if annual_round.status != RoundStatus.PAUSED:
+            return jsonify({
+                "error": "Only paused annual rounds can be resumed",
+            }), 409
+
+        if (
+            annual_round.start_date is None
+            or annual_round.deadline is None
+            or annual_round.start_date > annual_round.deadline
+        ):
+            return jsonify({
+                "error": "Valid dates are required before resuming",
+            }), 409
+
+        if annual_round.active_import_id is None:
+            return jsonify({
+                "error": "Activate a completed asset import before resuming",
+            }), 409
+
+        asset_import = session.get(
+            AssetImport,
+            annual_round.active_import_id,
         )
-        .order_by(RoundDepartment.id),
-    ).all()
-    targets = []
+        if (
+            asset_import is None
+            or asset_import.status != ImportStatus.COMPLETED
+        ):
+            return jsonify({
+                "error": "Acitvate a completed asset import before resuming",
+            }), 409
 
-    for round_department in round_departments:
-        department = round_department.department
-        contacts = session.scalars(
-            select(ContactPerson)
-            .join(
-                DepartmentContact,
-                DepartmentContact.contact_person_id == ContactPerson.id,
-            )
-            .where(
-                DepartmentContact.department_id == department.id,
-                DepartmentContact.is_active.is_(True),
-                ContactPerson.is_active.is_(True),
-            )
-            .order_by(ContactPerson.name, ContactPerson.id),
-        ).all()
-        sent_recipients = {
-            recipient.strip().lower()
-            for recipient in session.scalars(
-                select(EmailLog.recipient).where(
-                    EmailLog.round_department_id == round_department.id,
-                    EmailLog.email_type == EmailType.INVITATION,
-                    EmailLog.status == EmailStatus.SENT,
-                ),
-            )
-        }
+        annual_round.status = RoundStatus.ACTIVE
+        session.commit()
 
-        recipients = []
-        seen_recipients = set()
-        for contact in contacts:
-            recipient = contact.email.strip().lower()
-            if recipient not in sent_recipients and recipient not in seen_recipients:
-                recipients.append(contact)
-                seen_recipients.add(recipient)
-
-        already_sent_count = sum(
-            contact.email.strip().lower() in sent_recipients
-            for contact in contacts
-        )
-        targets.append(_InvitationTarget(
-            round_department=round_department,
-            contacts=contacts,
-            recipients=recipients,
-            already_sent_count=already_sent_count,
-        ))
-
-    return targets
+        return jsonify({
+            "id": annual_round.id,
+            "status": annual_round.status.value,
+        }), 200
 
 
 def preview_xflow_invitations(
@@ -356,6 +329,7 @@ def preview_xflow_invitations(
                     ),
                     None,
                 )
+
             if requested_department_id is not None and target is None:
                 return jsonify({
                     "error": "Department is not included in this invitation",
@@ -519,3 +493,106 @@ def send_xflow_invitations(annual_round_id: int) -> tuple[Response, int]:
             "failed": failed_count,
             "departments": results,
         }), 200
+
+
+@dataclass
+class _InvitationTarget:
+    """Active contacts and unsent recipients for one department."""
+
+    round_department: RoundDepartment
+    contacts: list[ContactPerson]
+    recipients: list[ContactPerson]
+    already_sent_count: int
+
+
+def _invitation_blockers(
+        session: Session,
+        annual_round: AnnualRound,
+) -> tuple[AssetImport | None, list[str]]:
+    """Return unmet send requirements and the completed active import."""
+    blockers = []
+    if annual_round.status != RoundStatus.ACTIVE:
+        blockers.append("Annual round is not active")
+
+    if annual_round.start_date is None:
+        blockers.append("Annual round start date not set")
+
+    if annual_round.deadline is None:
+        blockers.append("Annual round deadline not set")
+
+    if annual_round.active_import_id is None:
+        blockers.append("Annual round has no active asset import")
+        return None, blockers
+
+    asset_import = session.get(AssetImport, annual_round.active_import_id)
+    if (
+        asset_import is None
+        or asset_import.status != ImportStatus.COMPLETED
+    ):
+        blockers.append("Annual round has no completed active import")
+        return None, blockers
+
+    return asset_import, blockers
+
+
+def _invitation_targets(
+        session: Session,
+        annual_round_id: int,
+) -> list[_InvitationTarget]:
+    """Select XFlow contacts who have not received an invitation yet."""
+    round_departments = session.scalars(
+        select(RoundDepartment)
+        .where(
+            RoundDepartment.annual_round_id == annual_round_id,
+            RoundDepartment.handling_method == HandlingMethod.XFLOW,
+        )
+        .order_by(RoundDepartment.id),
+    ).all()
+    targets = []
+
+    for round_department in round_departments:
+        department = round_department.department
+        contacts = session.scalars(
+            select(ContactPerson)
+            .join(
+                DepartmentContact,
+                DepartmentContact.contact_person_id == ContactPerson.id,
+            )
+            .where(
+                DepartmentContact.department_id == department.id,
+                DepartmentContact.is_active.is_(True),
+                ContactPerson.is_active.is_(True),
+            )
+            .order_by(ContactPerson.name, ContactPerson.id),
+        ).all()
+        sent_recipients = {
+            recipient.strip().lower()
+            for recipient in session.scalars(
+                select(EmailLog.recipient).where(
+                    EmailLog.round_department_id == round_department.id,
+                    EmailLog.email_type == EmailType.INVITATION,
+                    EmailLog.status == EmailStatus.SENT,
+                ),
+            )
+        }
+
+        recipients = []
+        seen_recipients = set()
+        for contact in contacts:
+            recipient = contact.email.strip().lower()
+            if recipient not in sent_recipients and recipient not in seen_recipients:
+                recipients.append(contact)
+                seen_recipients.add(recipient)
+
+        already_sent_count = sum(
+            contact.email.strip().lower() in sent_recipients
+            for contact in contacts
+        )
+        targets.append(_InvitationTarget(
+            round_department=round_department,
+            contacts=contacts,
+            recipients=recipients,
+            already_sent_count=already_sent_count,
+        ))
+
+    return targets

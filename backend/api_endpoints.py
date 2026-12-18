@@ -5,7 +5,9 @@ from flask import Blueprint, Response
 from controllers.admin_controllers import (
     activate_annual_round,
     create_annual_round,
+    pause_annual_round,
     preview_xflow_invitations,
+    resume_annual_round,
     send_xflow_invitations,
     update_annual_round_dates,
 )
@@ -71,6 +73,22 @@ def activate_annual_round_endpoint(
 ) -> tuple[Response, int]:
     """Activate a configured draft annual round."""
     return activate_annual_round(annual_round_id=annual_round_id)
+
+
+@api.post("/annual-rounds/<int:annual_round_id>/pause")
+def pause_annual_round_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """Pause an active annual round."""
+    return pause_annual_round(annual_round_id=annual_round_id)
+
+
+@api.post("/annual-rounds/<int:annual_round_id>/resume")
+def resume_annual_round_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """Resume a paused annual round."""
+    return resume_annual_round(annual_round_id=annual_round_id)
 
 
 @api.get("/annual-rounds/<int:annual_round_id>/departments")

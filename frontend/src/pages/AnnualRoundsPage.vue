@@ -9,13 +9,35 @@ const loading = ref(true)
 const errorMessage = ref('')
 const message = ref('')
 const savingRoundId = ref(null)
-const activatingRoundId = ref(null)
 const newFiscalYear = ref('')
 const creatingRound = ref(false)
+const statusChangingRoundId = ref(null)
 const statusLabels = {
   draft: 'Kladde',
   active: 'Aktiv',
+  paused: 'På pause',
   completed: 'Afsluttet'
+}
+const statusActions = {
+  activate: {
+    from: 'draft',
+    endpoint: 'activate',
+    confirmation: (name) =>
+      `Aktivér ${name}? Regnskabsåret kan herefter modtage XFlow-indberetninger.`,
+    success: (name) => `${name} er nu aktivt.`,
+  },
+  pause: {
+    from: 'active',
+    endpoint: 'pause',
+    confirmation: (name) => `Sæt ${name} på pause?`,
+    success: (name) => `${name} er sat på pause.`,
+  },
+  resume: {
+    from: 'paused',
+    endpoint: 'resume',
+    confirmation: (name) => `Genoptag ${name}?`,
+    success: (name) => `${name} er genoptaget.`,
+  },
 }
 const importStatusLabels = {
   pending: 'Afventer behandling',
@@ -123,7 +145,7 @@ function apiErrorMessage(error) {
 async function saveDates(round) {
   if (
     savingRoundId.value !== null
-    || activatingRoundId.value !== null
+    || statusChangingRoundId.value !== null
     || round.status === 'completed'
   ) {
     return
@@ -159,42 +181,52 @@ async function saveDates(round) {
   }
 }
 
-async function activateRound(round) {
+async function changeRoundStatus(round, action) {
+  const operation = statusActions[action]
+
   if (
-    round.status !== 'draft'
+    !operation
+    || round.status !== operation.from
     || savingRoundId.value !== null
-    || activatingRoundId.value !== null
+    || statusChangingRoundId.value !== null
   ) {
     return
   }
 
-  const dates = dateForms.value[round.id]
-  if (!dates.start_date || !dates.deadline) {
-    errorMessage.value = 'Angiv og gem både startdato og frist først.'
-    return
+  if (action === 'activate') {
+    const dates = dateForms.value[round.id]
+
+    if (!dates.start_date || !dates.deadline) {
+      errorMessage.value = 'Angiv og gem både startdato og frist først.'
+      return
+    }
+
+    if (
+      dates.start_date !== (round.start_date ?? '')
+      || dates.deadline !== (round.deadline ?? '')
+    ) {
+      errorMessage.value = "Gem datoerne, før regnskabsåret aktiveres."
+      return
+    }
+
+    if (round.active_import?.status !== 'completed') {
+      errorMessage.value = 
+      'Vælg først en færdigbehandlet import under Imports.'
+      return
+    }
   }
-  if (
-    dates.start_date !== (round.start_date ?? '')
-    || dates.deadline !== (round.deadline ?? '')
-  ) {
-    errorMessage.value = 'Gem datoerne, før regnskabsåret aktiveres.'
+
+  if (!window.confirm(operation.confirmation(round.name))) {
     return
   }
 
-  const confirmed = window.confirm(
-    `Aktivér ${round.name}? Regnskabsåret kan herefter modtage XFlow-indberetninger.`,
-  )
-  if (!confirmed) {
-    return
-  }
-
-  activatingRoundId.value = round.id
+  statusChangingRoundId.value = round.id
   errorMessage.value = ''
   message.value = ''
 
   try {
     const response = await fetch(
-      `/api/annual-rounds/${round.id}/activate`,
+      `/api/annual-rounds/${round.id}/${operation.endpoint}`,
       { method: 'POST' },
     )
     const result = await response.json()
@@ -204,11 +236,11 @@ async function activateRound(round) {
     }
 
     round.status = result.status
-    message.value = `${round.name} er nu aktivt.`
+    message.value = operation.success(round.name)
   } catch (error) {
     errorMessage.value = apiErrorMessage(error)
   } finally {
-    activatingRoundId.value = null
+    statusChangingRoundId.value = null
   }
 }
 
@@ -295,7 +327,7 @@ onMounted(loadAnnualRounds)
               aria-label="Startdato"
               :disabled="round.status === 'completed'
                 || savingRoundId !== null
-                || activatingRoundId !== null"
+                || statusChangingRoundId !== null"
             >
           </td>
           <td>
@@ -306,7 +338,7 @@ onMounted(loadAnnualRounds)
               aria-label="Frist"
               :disabled="round.status === 'completed'
                 || savingRoundId !== null
-                || activatingRoundId !== null"
+                || statusChangingRoundId !== null"
             >
           </td>
           <td class="annual-round-import">
@@ -325,10 +357,28 @@ onMounted(loadAnnualRounds)
               type="button"
               :disabled="round.status === 'completed'
                 || savingRoundId !== null
-                || activatingRoundId !== null"
+                || statusChangingRoundId !== null"
               @click="saveDates(round)"
             >
               {{ savingRoundId === round.id ? 'Gemmer …' : 'Gem datoer' }}
+            </button>
+            <button
+              v-if="round.status === 'active'"
+              type="button"
+              class="action-button action-button--secondary"
+              :disabled="statusChangingRoundId !== null || statusChangingRoundId !== null"
+              @click="changeRoundStatus(round, 'pause')"
+            >
+              {{ statusChangingRoundId === round.id ? 'Sætter på pause...' : 'Sæt på pause' }}
+            </button>
+            <button
+              v-if="round.status === 'paused'"
+              type="button"
+              class="action-button action-button--secondary"
+              :disabled="statusChangingRoundId !== null || statusChangingRoundId !== null"
+              @click="changeRoundStatus(round, 'resume')"
+            >
+              {{ statusChangingRoundId === round.id ? 'Genoptager...' : 'Genoptag' }}
             </button>
             <button
               v-if="round.status === 'draft'"
@@ -340,11 +390,11 @@ onMounted(loadAnnualRounds)
                 || dateForms[round.id].start_date !== (round.start_date ?? '')
                 || dateForms[round.id].deadline !== (round.deadline ?? '')
                 || savingRoundId !== null
-                || activatingRoundId !== null"
-              @click="activateRound(round)"
+                || statusChangingRoundId !== null"
+              @click="changeRoundStatus(round, 'activate')"
             >
               {{
-                activatingRoundId === round.id
+                statusChangingRoundId === round.id
                   ? 'Aktiverer …'
                   : 'Aktivér regnskabsår'
               }}
