@@ -50,6 +50,20 @@ Konfiguration læses fra miljøvariabler. Ved lokal udvikling kan de sættes i e
 
 Databaseoplysninger og andre hemmeligheder skal leveres via miljøet eller en godkendt secret store og må ikke committes.
 
+### Opgradering af eksisterende database
+
+Før denne version startes mod en eksisterende PostgreSQL-database, skal
+applikationen stoppes og databasen sikkerhedskopieres. Kør derefter migreringen
+med en databasebruger, der ejer tabellerne:
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -h "$XFLOW_ANLAEGSKARTOTEK_DB_HOST" -U "$XFLOW_ANLAEGSKARTOTEK_DB_USERNAME" -d "$XFLOW_ANLAEGSKARTOTEK_DB_NAME" -f backend/migrations/001_review_schema.sql
+```
+
+Angiv eventuelt port via `PGPORT` og adgangskode via en sikker PostgreSQL-konfiguration
+som `.pgpass`. Kontrollér, at migreringen er gennemført uden fejl, før den nye
+version startes. Den kan køres igen, og eksisterende reviewdata bevares.
+
 ## Udvikling
 
 ### Lokal kørsel
