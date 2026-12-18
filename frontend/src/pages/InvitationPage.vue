@@ -116,9 +116,14 @@ async function loadOverview() {
 }
 
 async function loadEmailPreview() {
+  const requestedRoundId = String(route.params.roundId)
   const roundDepartmentId = selectedDepartmentId.value
+  const isCurrentSelection = () =>
+    requestedRoundId === String(route.params.roundId)
+    && String(roundDepartmentId) === String(selectedDepartmentId.value)
+
+  emailPreview.value = null
   if (!roundDepartmentId) {
-    emailPreview.value = null
     return
   }
 
@@ -128,11 +133,15 @@ async function loadEmailPreview() {
       `${roundUrl()}/xflow-invitations/preview` +
       `?round_department_id=${encodeURIComponent(roundDepartmentId)}`,
     )
-    emailPreview.value = result.preview
+    if (isCurrentSelection()) {
+      emailPreview.value = result.preview
+    }
   } catch (error) {
-    errorMessage.value = error instanceof Error
-      ? error.message
-      : 'Kunne ikke hente forhåndsvisningen af mailen.'
+    if (isCurrentSelection()) {
+      errorMessage.value = error instanceof Error
+        ? error.message
+        : 'Kunne ikke hente forhåndsvisningen af mailen.'
+    }
   }
 }
 
