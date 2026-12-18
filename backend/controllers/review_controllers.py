@@ -196,7 +196,9 @@ def create_manual_reported_change(annual_round_id: int) -> tuple[Response, int]:
                 "error": "Completed annual rounds cannot be changed",
             }), 409
 
-        round_department = session.get(RoundDepartment, round_department_id)
+        round_department = session.get(
+            RoundDepartment, round_department_id, with_for_update=True,
+        )
         if (
             round_department is None
             or round_department.annual_round_id != annual_round_id
@@ -252,24 +254,15 @@ def update_reported_change(
                 "error": "Completed annual rounds cannot be changed",
             }), 409
 
-        statement = (
-            select(ReportedChange, RoundDepartment)
-            .join(Submission, ReportedChange.submission_id == Submission.id)
-            .join(
-                RoundDepartment,
-                Submission.round_department_id == RoundDepartment.id,
-            )
-            .where(
-                ReportedChange.id == change_id,
-                RoundDepartment.annual_round_id == annual_round_id,
-            )
+        round_department = _lock_change_department(
+            session=session,
+            annual_round_id=annual_round_id,
+            change_id=change_id,
         )
-        result = session.execute(statement).first()
-
-        if result is None:
+        if round_department is None:
             return jsonify({"error": "Reported change not found"}), 404
 
-        change, round_department = result
+        change = session.get(ReportedChange, change_id)
         previous_status = change.approval_status
         previous_values = _change_snapshot(change)
 
@@ -336,24 +329,15 @@ def review_reported_change(
                 "error": "Completed annual rounds cannot be changed",
             }), 409
 
-        statement = (
-            select(ReportedChange, RoundDepartment)
-            .join(Submission, ReportedChange.submission_id == Submission.id)
-            .join(
-                RoundDepartment,
-                Submission.round_department_id == RoundDepartment.id,
-            )
-            .where(
-                ReportedChange.id == change_id,
-                RoundDepartment.annual_round_id == annual_round_id,
-            )
+        round_department = _lock_change_department(
+            session=session,
+            annual_round_id=annual_round_id,
+            change_id=change_id,
         )
-        result = session.execute(statement).first()
-
-        if result is None:
+        if round_department is None:
             return jsonify({"error": "Reported change not found"}), 404
 
-        change, round_department = result
+        change = session.get(ReportedChange, change_id)
         previous_status = change.approval_status
         change.approval_status = new_status
         session.add(ChangeReview(
@@ -372,6 +356,24 @@ def review_reported_change(
             "id": change.id,
             "approval_status": change.approval_status.value,
         }), 200
+
+
+def _lock_change_department(
+        session: Session,
+        annual_round_id: int,
+        change_id: int,
+) -> RoundDepartment | None:
+    """Lock the parent department before loading or changing a reported change."""
+    return session.scalar(
+        select(RoundDepartment)
+        .join(Submission, Submission.round_department_id == RoundDepartment.id)
+        .join(ReportedChange, ReportedChange.submission_id == Submission.id)
+        .where(
+            ReportedChange.id == change_id,
+            RoundDepartment.annual_round_id == annual_round_id,
+        )
+        .with_for_update(of=RoundDepartment),
+    )
 
 
 def _change_snapshot(change: ReportedChange) -> dict[str, str | None]:

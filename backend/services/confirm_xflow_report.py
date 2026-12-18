@@ -95,10 +95,12 @@ def confirm_xflow_report(
         raise ValueError("Report has already been confirmed")
 
     round_department = session.execute(
-        select(RoundDepartment).where(
+        select(RoundDepartment)
+        .where(
             RoundDepartment.id == round_department_id,
             RoundDepartment.annual_round_id == report.annual_round_id,
-        ),
+        )
+        .with_for_update(),
     ).scalar_one_or_none()
 
     if round_department is None:

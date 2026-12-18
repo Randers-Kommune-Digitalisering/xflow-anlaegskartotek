@@ -123,7 +123,9 @@ def complete_round_department(
                 "error": "Completed annual rounds cannot be changed",
             }), 409
 
-        round_department = session.get(RoundDepartment, round_department_id)
+        round_department = session.get(
+            RoundDepartment, round_department_id, with_for_update=True,
+        )
         if (
             round_department is None
             or round_department.annual_round_id != annual_round_id
