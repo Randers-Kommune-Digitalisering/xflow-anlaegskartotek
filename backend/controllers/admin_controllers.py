@@ -267,7 +267,9 @@ def complete_annual_round(
 ) -> tuple[Response, int]:
     """Complete an active or paused annual round."""
     with get_database_manager().get_session() as session:
-        annual_round = session.get(AnnualRound, annual_round_id)
+        annual_round = session.get(
+            AnnualRound, annual_round_id, with_for_update=True,
+        )
         if annual_round is None:
             return jsonify({"error": "Annual round not found"}), 404
 

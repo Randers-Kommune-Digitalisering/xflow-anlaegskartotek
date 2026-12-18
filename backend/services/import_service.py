@@ -20,6 +20,7 @@ from models import (
     ImportedAsset,
     ImportStatus,
     RoundDepartment,
+    RoundStatus,
 )
 
 
@@ -63,12 +64,17 @@ def import_asset_register(
     annual_round = session.get(
         AnnualRound,
         annual_round_id,
+        with_for_update=True,
+        populate_existing=True,
     )
 
     if not annual_round:
         raise ValueError(
             f"Annual round {annual_round_id} does not exist.",
         )
+
+    if annual_round.status == RoundStatus.COMPLETED:
+        raise ValueError("Completed annual rounds cannot be changed")
 
     # Read and validate Excel before modifying database.
     assets = _read_excel(file_path)
@@ -226,12 +232,17 @@ def activate_asset_import(
     annual_round = session.get(
         AnnualRound,
         annual_round_id,
+        with_for_update=True,
+        populate_existing=True,
     )
 
     if not annual_round:
         raise ValueError(
             f"Annual round {annual_round_id} does not exist.",
         )
+
+    if annual_round.status == RoundStatus.COMPLETED:
+        raise ValueError("Completed annual rounds cannot be changed")
 
     asset_import = session.execute(
         select(AssetImport).where(

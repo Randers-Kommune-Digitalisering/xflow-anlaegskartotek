@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 const route = useRoute()
 const imports = ref([])
 const activeImportId = ref(null)
+const roundStatus = ref(null)
 const importsLoading = ref(false)
 const importsError = ref('')
 const importStatusLabels = {
@@ -27,6 +28,7 @@ async function loadImports() {
   const roundId = route.params.roundId
   imports.value = []
   activeImportId.value = null
+  roundStatus.value = null
   importsLoading.value = true
   importsError.value = ''
 
@@ -43,6 +45,7 @@ async function loadImports() {
     if (String(roundId) === String(route.params.roundId)) {
       imports.value = result.imports
       activeImportId.value = result.active_import_id
+      roundStatus.value = result.round_status
     }
   } catch (error) {
     console.error('Kunne ikke hente imports: ', error)
@@ -62,7 +65,7 @@ async function uploadSelectedFile() {
   const roundId = route.params.roundId
   const file = selectedFile.value
 
-  if (!roundId || !file) return
+  if (!roundId || !file || !roundStatus.value || roundStatus.value === 'completed') return
 
   if (!file.name.toLowerCase().endsWith('.xlsx')) {
     uploadError.value = "Vælg en .xlsx-fil"
@@ -117,6 +120,8 @@ async function activateImport(assetImport) {
 
   if (
     !roundId ||
+    !roundStatus.value ||
+    roundStatus.value === 'completed' ||
     assetImport.status !== 'completed' ||
     assetImport.id === activeImportId.value
   ) {
@@ -240,6 +245,7 @@ watch(() => route.params.roundId, loadImports, { immediate: true })
           ref="fileInput"
           type="file"
           accept=".xlsx"
+          :disabled="!roundStatus || roundStatus === 'completed' || uploading"
           @change="handleFileChange"
         >
         <span>Importér fil</span>
@@ -249,12 +255,13 @@ watch(() => route.params.roundId, loadImports, { immediate: true })
       </span>
       <button
         type="submit"
-        :disabled="!selectedFile || uploading || importsLoading"
+        :disabled="!selectedFile || uploading || importsLoading || !roundStatus || roundStatus === 'completed'"
       >
         {{ uploading ? 'Uploader og importerer ...' : 'Upload og importer' }}
       </button>
     </form>
 
+    <p v-if="roundStatus === 'completed'">Afsluttede regnskabsår kan ikke ændres.</p>
     <p v-if="activationMessage" role="status">{{ activationMessage }}</p>
     <p v-if="activationError" role="alert">{{ activationError }}</p>
     <p v-if="uploadMessage" role="status">{{ uploadMessage }}</p>
@@ -288,6 +295,7 @@ watch(() => route.params.roundId, loadImports, { immediate: true })
             <td>
               <button
                 :disabled="
+                  roundStatus === 'completed' ||
                   assetImport.status !== 'completed' ||
                   assetImport.id === activeImportId ||
                   activatingImportId !== null
