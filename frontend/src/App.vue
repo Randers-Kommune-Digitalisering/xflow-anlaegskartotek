@@ -24,7 +24,7 @@
 }
 
 .randers-logo {
-  flex: 0 0 20rem;
+  flex: none;
   width: 20rem;
   height: 4.5rem;
   background-image: url("https://www.randers.dk/static/logo.svg");
