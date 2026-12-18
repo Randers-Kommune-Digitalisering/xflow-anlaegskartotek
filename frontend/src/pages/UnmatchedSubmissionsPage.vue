@@ -128,7 +128,7 @@ watch(
       <article
         v-for="report in reports"
         :key="report.id"
-        class="unmatched-submission"
+        class="unmatched-submission card card--muted"lige
       >
         <h3>{{ report.institution_name }}</h3>
         <p>Modtaget {{ formatReceivedAt(report.received_at) }}</p>
@@ -180,3 +180,51 @@ watch(
     </div>
   </section>
 </template>
+
+<style scoped>
+.unmatched-submission-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-6);
+}
+
+.unmatched-submission {
+  padding: var(--space-4);
+}
+
+.unmatched-submission h3 {
+  margin: 0 0 var(--space-1-5);
+  color: var(--color-heading);
+  font-size: var(--font-size-lg);
+}
+
+.unmatched-submission p {
+  margin: var(--space-1) 0;
+  color: var(--color-muted);
+}
+
+.unmatched-submission__actions {
+  align-items: flex-end;
+  gap: var(--space-2-5);
+  margin-top: var(--space-3-5);
+}
+
+.unmatched-submission__actions label {
+  display: grid;
+  gap: var(--space-1-25);
+  min-width: min(100%, 320px);
+  color: var(--color-heading);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+
+.unmatched-submission__actions select {
+  width: 100%;
+}
+
+.unmatched-submission__suggestion {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+</style>

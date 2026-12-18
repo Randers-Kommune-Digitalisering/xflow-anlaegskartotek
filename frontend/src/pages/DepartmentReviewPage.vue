@@ -464,7 +464,7 @@ watch(
       </div>
     </header>
 
-    <aside class="department-review-contacts">
+    <aside class="department-review-contacts card">
       <div class="department-review-contacts__heading button-group">
         <strong>Kontaktpersoner</strong>
         <button
@@ -483,7 +483,7 @@ watch(
         <div
           v-for="contact in department.contacts"
           :key="contact.id"
-          class="contact-chip"
+          class="contact-chip card card--muted"
         >
           <template
             v-if="contactEditor?.mode === 'edit'
@@ -610,7 +610,7 @@ watch(
       v-if="!loading && (canCompleteDepartment || (
         changes.length === 0 && department?.status === 'completed'
       ))"
-      class="department-completion"
+      class="department-completion card card--muted"
     >
       <span v-if="department.status === 'completed'" class="status-badge status-badge--approved">
         Afdelingen er færdiggjort
@@ -629,6 +629,8 @@ watch(
           {{ completingDepartment ? 'Gemmer …' : 'Markér afdeling som færdiggjort' }}
         </button>
       </template>
+
+
     </div>
 
     <div v-if="changes.length || showCreateForm" class="review-table-scroll">
@@ -958,3 +960,207 @@ watch(
     </div>
   </section>
 </template>
+
+<style scoped>
+.department-review-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.department-review-heading h2 {
+  margin-bottom: 0;
+}
+
+.department-review-heading p {
+  margin: var(--space-1-5) 0 0;
+  color: var(--color-muted);
+}
+
+.department-review-contacts {
+  display: grid;
+  gap: var(--space-3-5);
+  margin-bottom: var(--space-3);
+  padding: var(--space-4-5) var(--space-5);
+  box-shadow: var(--shadow-card);
+}
+
+.department-review-contacts__heading {
+  justify-content: space-between;
+}
+
+.department-review-contacts__heading strong {
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+}
+
+.department-review-contacts__note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+}
+
+.contact-chip-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-2);
+}
+
+.contact-chip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name actions"
+    "email actions";
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-3-5);
+  font-size: var(--font-size-sm);
+}
+
+.contact-chip > span {
+  grid-area: name;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.contact-chip a {
+  grid-area: email;
+  overflow-wrap: anywhere;
+}
+
+.contact-chip__actions {
+  grid-area: actions;
+  margin: 0;
+}
+
+.contact-chip__actions .action-button,
+.contact-editor__actions .action-button,
+.department-review-contacts__heading .action-button {
+  padding: var(--space-1-5) var(--space-2-25);
+  font-size: var(--font-size-sm);
+}
+
+.contact-editor {
+  display: grid;
+  gap: var(--space-2-5);
+  width: min(100%, 440px);
+  margin-top: var(--space-2-5);
+}
+
+.contact-editor label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.contact-editor input {
+  width: 100%;
+  min-width: 0;
+}
+
+.department-review-actions {
+  justify-content: flex-end;
+  margin: -2px 0 var(--space-5);
+}
+
+.department-completion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3-5) var(--space-4);
+}
+
+.department-completion p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.review-comment-row > td {
+  padding: var(--space-2-5) var(--space-4);
+  background: var(--color-surface-muted);
+}
+
+.review-comment-row label {
+  display: grid;
+  gap: var(--space-1-5);
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.review-comment-row textarea {
+  width: 100%;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.review-history-row > td {
+  background: var(--color-surface-muted);
+}
+
+.review-history-row h3 {
+  margin-top: 0;
+  color: var(--randers-color-primary);
+  font-size: 15px;
+}
+
+.review-history-entry {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3-5);
+  align-items: baseline;
+  padding: var(--space-2-5) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.review-history-entry details {
+  grid-column: 1 / -1;
+}
+
+.review-history-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.review-history-values pre {
+  overflow: auto;
+  max-height: 240px;
+  padding: var(--space-2-5);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--font-size-xs);
+}
+
+@media (max-width: 600px) {
+  .department-review-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .department-review-contacts {
+    padding: var(--space-3-5);
+  }
+
+  .contact-chip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "name"
+      "email"
+      "actions";
+  }
+
+  .review-history-entry,
+  .review-history-values {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

@@ -96,3 +96,44 @@ watch(roundId, loadRound, { immediate: true })
     <RouterView v-if="round" />
   </main>
 </template>
+
+<style scoped>
+.round-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-6);
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.round-navigation__link {
+  display: inline-flex;
+  align-items: center;
+  padding: 11px var(--space-4);
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  color: var(--color-muted);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.round-navigation__link:hover {
+  background: var(--color-surface-subtle);
+  color: var(--randers-color-light);
+}
+
+.round-navigation__link.router-link-active {
+  border-bottom-color: var(--randers-color-primary);
+  background: var(--color-surface-subtle);
+  color: var(--randers-color-primary);
+}
+
+.round-navigation__link:focus-visible {
+  outline: 2px solid var(--randers-color-primary);
+  outline-offset: 2px;
+}
+</style>

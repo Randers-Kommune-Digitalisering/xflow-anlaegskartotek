@@ -157,7 +157,7 @@ watch(() => route.params.roundId, loadImports, { immediate: true })
 <template>
   <section>
     <h2>Imports</h2>
-    <details class="import-requirements">
+    <details class="import-requirements card card--muted">
       <summary>Krav til Excel-filen</summary>
       <div class="import-requirements__content">
         <p>
@@ -307,5 +307,105 @@ watch(() => route.params.roundId, loadImports, { immediate: true })
         </tbody>
       </table>
     </template>
+
+
   </section>
 </template>
+
+<style scoped>
+.import-requirements {
+  margin: 0 0 var(--space-6);
+}
+
+.import-requirements summary {
+  padding: var(--space-3) var(--space-4);
+  color: var(--randers-color-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.import-requirements__content {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.import-requirements__content p {
+  line-height: 1.5;
+}
+
+.import-requirements__table-wrapper {
+  overflow-x: auto;
+}
+
+.import-requirements__table-wrapper table {
+  min-width: 560px;
+}
+
+.import-requirements__table-wrapper th,
+.import-requirements__table-wrapper td {
+  padding: var(--space-2-25) var(--space-3);
+}
+
+.import-requirements code {
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-control);
+  color: var(--color-text);
+}
+
+.upload-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.file-picker {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-control);
+  color: var(--randers-color-primary);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-picker:hover {
+  background: #dce6ee;
+}
+
+.file-picker:focus-within {
+  outline: 2px solid var(--randers-color-primary);
+  outline-offset: 2px;
+}
+
+.file-picker span {
+  padding: var(--space-2-25) var(--space-3-25);
+}
+
+.file-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.selected-file-name {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--font-size-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-history-heading {
+  margin: var(--space-6) 0 var(--space-3);
+  color: var(--color-heading);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}
+</style>

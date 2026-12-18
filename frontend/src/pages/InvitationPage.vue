@@ -219,11 +219,11 @@ watch(
 
     <template v-if="overview">
       <div class="invitation-summary">
-        <div>
+        <div class="card card--muted">
           <strong>{{ overview.department_count }}</strong>
           <span>Afdelinger med modtagere, der mangler invitation</span>
         </div>
-        <div>
+        <div class="card card--muted">
           <strong>{{ overview.recipient_count }}</strong>
           <span>Modtagere uden tidligere sendt invitation</span>
         </div>
@@ -246,7 +246,7 @@ watch(
         <article
           v-for="department in departments"
           :key="department.round_department_id"
-          class="invitation-department"
+          class="invitation-department card"
         >
           <div class="invitation-department__heading">
             <strong>{{ department.name }}</strong>
@@ -308,6 +308,8 @@ watch(
             title="Forhåndsvisning af invitationsmail"
           />
         </template>
+
+
         <p v-else-if="overview.blockers.length">
           Forhåndsvisning bliver tilgængelig, når kravene til udsendelse er opfyldt.
         </p>
@@ -334,3 +336,114 @@ watch(
     </section>
   </section>
 </template>
+
+<style scoped>
+.invitation-page__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.invitation-page__heading h2,
+.invitation-page__heading p {
+  margin-bottom: 0;
+}
+
+.invitation-page__heading p {
+  margin-top: var(--space-1-5);
+  color: var(--color-muted);
+}
+
+.invitation-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.invitation-summary > div {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3-5) var(--space-4);
+}
+
+.invitation-summary strong {
+  color: var(--randers-color-primary);
+  font-size: 24px;
+}
+
+.invitation-summary span,
+.invitation-department p {
+  color: var(--color-muted);
+}
+
+.invitation-blockers {
+  margin-bottom: var(--space-5);
+  padding: var(--space-3-5) var(--space-4);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-error-surface);
+  color: #7d2424;
+}
+
+.invitation-blockers ul,
+.invitation-results ul {
+  margin: var(--space-2) 0 0;
+  padding-left: 22px;
+}
+
+.invitation-department-list {
+  display: grid;
+  gap: var(--space-2-5);
+  margin: var(--space-3) 0 var(--space-6);
+}
+
+.invitation-department {
+  padding: var(--space-3-5) var(--space-4);
+}
+
+.invitation-department__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.invitation-department ul {
+  margin: var(--space-2-5) 0 0;
+  padding-left: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.invitation-department p {
+  margin: var(--space-2-5) 0 0;
+}
+
+.invitation-preview,
+.invitation-results {
+  margin-top: var(--space-6);
+}
+
+.invitation-preview__select {
+  display: grid;
+  gap: var(--space-1-5);
+  max-width: 420px;
+  margin: var(--space-3) 0;
+  color: var(--color-heading);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+
+.invitation-preview__frame {
+  display: block;
+  width: 100%;
+  min-height: 720px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+</style>

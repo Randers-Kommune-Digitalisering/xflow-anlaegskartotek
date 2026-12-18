@@ -29,6 +29,41 @@ from database import get_database_manager
 logger = logging.getLogger(__name__)
 
 
+def create_annual_round() -> tuple[Response, int]:
+    """Create a draft annual round."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Expected a JSON object"}), 400
+
+    fiscal_year = payload.get("fiscal_year")
+    if not isinstance(fiscal_year, bool) or not isinstance(fiscal_year, int):
+        return jsonify({"error": "Invalid fiscal_year"}), 400
+
+    with get_database_manager().get_session() as session:
+        existing_round = session.scalar(
+            select(AnnualRound.id).where(
+                AnnualRound.fiscal_year == fiscal_year,
+            ),
+        )
+        if existing_round is not None:
+            return jsonify({"error": "Annual round already exists"}), 409
+
+        annual_round = AnnualRound(
+            fiscal_year=fiscal_year,
+            name=f"Regnskabsår {fiscal_year}",
+            status=RoundStatus.DRAFT,
+        )
+        session.add(annual_round)
+        session.commit()
+
+        return jsonify({
+            "id": annual_round.id,
+            "fiscal_year": annual_round.fiscal_year,
+            "name": annual_round.name,
+            "status": annual_round.status.value,
+        }), 201
+
+
 def update_annual_round_dates(
         annual_round_id: int,
 ) -> tuple[Response, int]:
@@ -48,14 +83,18 @@ def update_annual_round_dates(
         if value is None or value == "":
             dates[field] = None
             continue
+
         if not isinstance(value, str):
             return jsonify({"error": f"Invalid {field}"}), 400
+
         try:
             parsed_date = datetime.date.fromisoformat(value)
         except ValueError:
             return jsonify({"error": f"Invalid {field}"}), 400
+
         if parsed_date.isoformat() != value:
             return jsonify({"error": f"Invalid {field}"}), 400
+
         dates[field] = parsed_date
 
     if (

@@ -277,7 +277,7 @@ watch(
         Gå til Indsendelser uden match
       </RouterLink>
     </aside>
-    <div class="reported-changes-export">
+    <div class="reported-changes-export card card--muted">
       <div>
         <h3>Excel-rapport</h3>
         <p>
@@ -437,6 +437,8 @@ watch(
                     Annullér
                   </button>
                 </template>
+
+
                 <button
                   v-else
                   class="action-button action-button--secondary"
@@ -454,3 +456,44 @@ watch(
     </div>
   </section>
 </template>
+
+<style scoped>
+.unmatched-submissions-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2-5) var(--space-4);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3-5) var(--space-4);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-surface);
+  color: var(--color-warning-dark);
+}
+
+.unmatched-submissions-warning a {
+  color: var(--color-warning-dark);
+  font-weight: 600;
+}
+
+.reported-changes-export {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-4-5);
+}
+
+.reported-changes-export h3 {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: var(--font-size-md);
+}
+
+.reported-changes-export p {
+  margin: var(--space-1-5) 0 0;
+  color: var(--color-muted);
+}
+</style>

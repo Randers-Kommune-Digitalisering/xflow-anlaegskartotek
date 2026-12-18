@@ -4,6 +4,7 @@ from flask import Blueprint, Response
 
 from controllers.admin_controllers import (
     activate_annual_round,
+    create_annual_round,
     preview_xflow_invitations,
     send_xflow_invitations,
     update_annual_round_dates,
@@ -48,6 +49,12 @@ api = Blueprint("xflow_anlaeg", __name__, url_prefix="/api")
 def list_annual_rounds_endpoint() -> tuple[Response, int]:
     """Return annual rounds."""
     return list_annual_rounds()
+
+
+@api.post("/annual-rounds")
+def create_annual_round_endpoint() -> tuple[Response, int]:
+    """Create a draft annual round."""
+    return create_annual_round()
 
 
 @api.patch("/annual-rounds/<int:annual_round_id>")

@@ -10,6 +10,8 @@ const errorMessage = ref('')
 const message = ref('')
 const savingRoundId = ref(null)
 const activatingRoundId = ref(null)
+const newFiscalYear = ref('')
+const creatingRound = ref(false)
 const statusLabels = {
   draft: 'Kladde',
   active: 'Aktiv',
@@ -19,6 +21,41 @@ const importStatusLabels = {
   pending: 'Afventer behandling',
   completed: 'Færdig',
   failed: 'Fejlet',
+}
+
+async function createAnnualRound() {
+  const fiscalYear = Number(newFiscalYear.value)
+
+  if (!Number.isInteger(fiscalYear) || creatingRound.value) {
+    return
+  }
+
+  creatingRound.value = true
+  errorMessage.value = ''
+  message.value = ''
+
+  try {
+    const response = await fetch('/api/annual-rounds', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fiscal_year: fiscalYear }),
+    })
+    const result = await response.json()
+
+    if (!response.ok) {
+      throw new Error(result.error ?? `HTTP ${response.status}`)
+    }
+
+    newFiscalYear.value = ''
+    await loadAnnualRounds()
+    message.value = `Regnskabsår ${fiscalYear} er oprettet.`
+  } catch (error) {
+    errorMessage.value = error instanceof Error
+      ? error.message
+      : 'Kunne ikke oprette regnskabsåret.'
+  } finally {
+    creatingRound.value = false
+  }
 }
 
 function activeImportLabel(round) {
@@ -195,6 +232,19 @@ onMounted(loadAnnualRounds)
 <template>
   <main>
     <h1>Regnskabsår</h1>
+    <form class="annual-round-form" @submit.prevent="createAnnualRound">
+      <label for="new-fiscal-year">Regnskabår, der skal oprettes</label>
+      <input
+        id="new-fiscal-year"
+        v-model="newFiscalYear"
+        type="number"
+        step="1"
+        required
+      >
+      <button type="submit" :disabled="creatingRound">
+        {{ creatingRound ? 'Opretter...' : 'Opret' }}
+      </button>
+    </form>
     <p>
       Her vises de regnskabsår, der allerede findes i systemet.
     </p>
@@ -307,5 +357,49 @@ onMounted(loadAnnualRounds)
       </tbody>
       </table>
     </template>
+
+
   </main>
 </template>
+
+<style scoped>
+.annual-round-form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.annual-round-form label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-heading);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+
+.annual-round-date {
+  min-width: 150px;
+  padding: var(--space-1-75) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+}
+
+.annual-round-import {
+  min-width: 220px;
+}
+
+.annual-round-import p {
+  margin: 0 0 var(--space-2);
+}
+
+.annual-round-actions {
+  min-width: 320px;
+  white-space: nowrap;
+}
+
+.annual-round-actions button + button {
+  margin-left: var(--space-1-5);
+}
+</style>
