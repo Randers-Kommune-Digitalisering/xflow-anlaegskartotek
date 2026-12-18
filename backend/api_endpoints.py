@@ -4,6 +4,7 @@ from flask import Blueprint, Response
 
 from controllers.admin_controllers import (
     activate_annual_round,
+    complete_annual_round,
     create_annual_round,
     pause_annual_round,
     preview_xflow_invitations,
@@ -89,6 +90,14 @@ def resume_annual_round_endpoint(
 ) -> tuple[Response, int]:
     """Resume a paused annual round."""
     return resume_annual_round(annual_round_id=annual_round_id)
+
+
+@api.post("/annual-rounds/<int:annual_round_id>/complete")
+def complete_annual_round_endpoint(
+    annual_round_id: int,
+) -> tuple[Response, int]:
+    """Complete an annual round."""
+    return complete_annual_round(annual_round_id=annual_round_id)
 
 
 @api.get("/annual-rounds/<int:annual_round_id>/departments")

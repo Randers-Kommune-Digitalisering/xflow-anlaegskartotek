@@ -13,12 +13,14 @@ from models import (
     AssetImport,
     ContactPerson,
     DepartmentContact,
+    DepartmentStatus,
     EmailLog,
     EmailStatus,
     EmailType,
     HandlingMethod,
     ImportedAsset,
     ImportStatus,
+    IncomingXflowReport,
     RoundDepartment,
     RoundStatus,
 )
@@ -252,6 +254,68 @@ def resume_annual_round(
             }), 409
 
         annual_round.status = RoundStatus.ACTIVE
+        session.commit()
+
+        return jsonify({
+            "id": annual_round.id,
+            "status": annual_round.status.value,
+        }), 200
+
+
+def complete_annual_round(
+        annual_round_id: int,
+) -> tuple[Response, int]:
+    """Complete an active or paused annual round."""
+    with get_database_manager().get_session() as session:
+        annual_round = session.get(AnnualRound, annual_round_id)
+        if annual_round is None:
+            return jsonify({"error": "Annual round not found"}), 404
+
+        if annual_round.status not in (
+            RoundStatus.ACTIVE,
+            RoundStatus.PAUSED,
+        ):
+            return jsonify({
+                "error": "Only active or paused annual rounds can be completed",
+                }), 409
+
+        department_statuses = session.scalars(
+            select(RoundDepartment.status).where(
+                RoundDepartment.annual_round_id == annual_round_id,
+            ),
+        ).all()
+
+        if not department_statuses:
+            return jsonify({"error": "Annual round has no departments"}), 409
+
+        if any(
+            status != DepartmentStatus.COMPLETED
+            for status in department_statuses
+        ):
+            return jsonify({
+                "error": (
+                    "All departments must be completed before "
+                    "the annual round can be completed"
+                ),
+            }), 409
+
+        unmatched_report = session.scalar(
+            select(IncomingXflowReport.id)
+            .where(
+                IncomingXflowReport.annual_round_id == annual_round_id,
+                IncomingXflowReport.submission_id.is_(None),
+            )
+            .limit(1),
+        )
+        if unmatched_report is not None:
+            return jsonify({
+                "error": (
+                    "Unmatched XFlow reports must be handled before "
+                    "the annual round can be completed"
+                ),
+            }), 409
+
+        annual_round.status = RoundStatus.COMPLETED
         session.commit()
 
         return jsonify({

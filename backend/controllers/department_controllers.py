@@ -13,6 +13,7 @@ from models import (
     HandlingMethod,
     ReportedChange,
     RoundDepartment,
+    RoundStatus,
     Submission,
 )
 
@@ -113,6 +114,15 @@ def complete_round_department(
     :return: Completion status and HTTP status code.
     """
     with get_database_manager().get_session() as session:
+        annual_round = session.get(AnnualRound, annual_round_id)
+        if annual_round is None:
+            return jsonify({"error": "Annual round not found"}), 404
+
+        if annual_round.status == RoundStatus.COMPLETED:
+            return jsonify({
+                "error": "Completed annual rounds cannot be changed",
+            }), 409
+
         round_department = session.get(RoundDepartment, round_department_id)
         if (
             round_department is None
@@ -152,6 +162,58 @@ def complete_round_department(
         return jsonify({
             "round_department_id": round_department.id,
             "status": round_department.status.value,
+        }), 200
+
+
+def update_round_department_handling_method(
+        annual_round_id: int,
+        round_department_id: int,
+) -> tuple[Response, int]:
+    """
+    Update a center's handling method for an annual round.
+
+    :param annual_round_id: ID of the annual round.
+    :param round_department_id: ID of the round department.
+    :return: Tuple containing the response and HTTP status code.
+    """
+    payload = request.get_json(silent=True)
+
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Expected a JSON object"}), 400
+
+    method_value = payload.get("handling_method")
+    if not isinstance(method_value, str):
+        return jsonify({"error": "Missing handling_method"}), 400
+
+    try:
+        handling_method = HandlingMethod(method_value)
+    except ValueError:
+        return jsonify({"error": "Invalid handling_method"}), 400
+
+    with get_database_manager().get_session() as session:
+        annual_round = session.get(AnnualRound, annual_round_id)
+        if annual_round is None:
+            return jsonify({"error": "Annual round not found"}), 404
+
+        if annual_round.status == RoundStatus.COMPLETED:
+            return jsonify({
+                "error": "Completed annual rounds cannot be changed",
+            }), 409
+
+        round_department = session.get(RoundDepartment, round_department_id)
+
+        if (
+            round_department is None
+            or round_department.annual_round_id != annual_round_id
+        ):
+            return jsonify({"error": "Center not found for annual round"}), 404
+
+        round_department.handling_method = handling_method
+        session.commit()
+
+        return jsonify({
+            "round_department_id": round_department.id,
+            "handling_method": round_department.handling_method.value,
         }), 200
 
 
@@ -220,6 +282,7 @@ def add_department_contact(department_id: int) -> tuple[Response, int]:
                 )
             else:
                 association.is_active = True
+
             status_code = 200
 
         session.commit()
@@ -254,6 +317,7 @@ def update_contact(contact_id: int) -> tuple[Response, int]:
         try:
             if "name" in payload:
                 contact.name = _clean_contact_name(payload["name"])
+
             if "email" in payload:
                 email = _clean_contact_email(payload["email"])
                 duplicate = session.execute(
@@ -266,6 +330,7 @@ def update_contact(contact_id: int) -> tuple[Response, int]:
                     return jsonify({
                         "error": "Email address is already used by another contact",
                     }), 409
+
                 contact.email = email
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
@@ -317,6 +382,7 @@ def _clean_contact_name(value: object) -> str:
     name = value.strip()
     if len(name) > 150:
         raise ValueError("Name must be at most 150 characters")
+
     return name
 
 
@@ -338,6 +404,7 @@ def _clean_contact_email(value: object) -> str:
 
     if len(email) > 255:
         raise ValueError("Email address must be at most 255 characters")
+
     return email
 
 
@@ -370,46 +437,3 @@ def _department_overview(
             for department in round_departments
         ),
     }
-
-
-def update_round_department_handling_method(
-        annual_round_id: int,
-        round_department_id: int,
-) -> tuple[Response, int]:
-    """
-    Update a center's handling method for an annual round.
-
-    :param annual_round_id: ID of the annual round.
-    :param round_department_id: ID of the round department.
-    :return: Tuple containing the response and HTTP status code.
-    """
-    payload = request.get_json(silent=True)
-
-    if not isinstance(payload, dict):
-        return jsonify({"error": "Expected a JSON object"}), 400
-
-    method_value = payload.get("handling_method")
-    if not isinstance(method_value, str):
-        return jsonify({"error": "Missing handling_method"}), 400
-
-    try:
-        handling_method = HandlingMethod(method_value)
-    except ValueError:
-        return jsonify({"error": "Invalid handling_method"}), 400
-
-    with get_database_manager().get_session() as session:
-        round_department = session.get(RoundDepartment, round_department_id)
-
-        if (
-            round_department is None
-            or round_department.annual_round_id != annual_round_id
-        ):
-            return jsonify({"error": "Center not found for annual round"}), 404
-
-        round_department.handling_method = handling_method
-        session.commit()
-
-        return jsonify({
-            "round_department_id": round_department.id,
-            "handling_method": round_department.handling_method.value,
-        }), 200

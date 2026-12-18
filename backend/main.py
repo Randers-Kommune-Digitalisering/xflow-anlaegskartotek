@@ -2,6 +2,8 @@
 Main entry point for the Flask application.
 """
 
+from pathlib import Path
+
 from flask import (
     Flask,
     Response,
@@ -11,6 +13,7 @@ from flask import (
 )
 from prometheus_client import generate_latest
 from rkdigi import DatabaseManager
+from werkzeug.exceptions import NotFound
 
 from models import Base
 from utils.config import get_config_class_path
@@ -62,8 +65,26 @@ def create_app(
         """Serve the built Vue application."""
         return app.send_static_file("index.html")
 
+    @app.errorhandler(404)
+    def serve_frontend_routes(error: NotFound) -> Response | NotFound:
+        """Serve the frontend for non-API routes."""
+        static_folder = app.static_folder
+        if (
+            request.method == "GET"
+            and request.accept_mimetypes.accept_html
+            and request.path != "/api"
+            and not request.path.startswith("/api/")
+            and not Path(request.path).suffix
+            and static_folder is not None
+            and (Path(static_folder) / "index.html").is_file()
+        ):
+            return app.send_static_file("index.html")
+
+        return error
+
     @app.after_request
     def count_server_errors(response: Response) -> Response:
+        """Count server errors for monitoring."""
         if 500 <= response.status_code <= 599:
             http_error_counter.labels(
                 endpoint=request.path,
@@ -74,6 +95,7 @@ def create_app(
 
     @app.get("/metrics")
     def metrics() -> Response:
+        """Expose Prometheus metrics."""
         return Response(
             generate_latest(),
             mimetype="text/plain; version=0.0.4; charset=utf-8",
@@ -81,16 +103,17 @@ def create_app(
 
     @app.get("/healthz")
     def healthz() -> tuple[dict, int]:
+        """Health check endpoint."""
         return jsonify({"status": "ok"}), 200
 
     return app
 
 
 def _on_request_exception(
-    sender: Flask,
+    _sender: Flask,
     exception: Exception,
-    **extra: object,
 ) -> None:
+    """Handle request exceptions and count errors."""
     count_error(exception)
 
 

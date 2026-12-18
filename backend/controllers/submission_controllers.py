@@ -6,7 +6,7 @@ from flask import Response, jsonify, request
 from sqlalchemy import func, select
 
 from database import get_database_manager
-from models import AnnualRound, IncomingXflowReport
+from models import AnnualRound, IncomingXflowReport, RoundStatus
 from services.confirm_xflow_report import confirm_xflow_report
 from services.department_matching import (
     department_choices_for_round,
@@ -94,8 +94,21 @@ def confirm_report(report_id: int) -> tuple[Response, int]:
         return jsonify({"error": "Invalid round_department_id"}), 400
 
     with get_database_manager().get_session() as session:
-        if session.get(IncomingXflowReport, report_id) is None:
+        incoming_report = session.get(IncomingXflowReport, report_id)
+        if incoming_report is None:
             return jsonify({"error": "Report not found"}), 404
+
+        annual_round = session.get(
+            AnnualRound,
+            incoming_report.annual_round_id,
+        )
+        if annual_round is None:
+            return jsonify({"error": "Annual round not found"}), 404
+
+        if annual_round.status == RoundStatus.COMPLETED:
+            return jsonify({
+                "error": "Completed annual rounds cannot be changed",
+            }), 409
 
         try:
             submission = confirm_xflow_report(
@@ -117,5 +130,5 @@ def confirm_report(report_id: int) -> tuple[Response, int]:
         return jsonify({
             "report_id": report_id,
             "submission_id": submission.id,
-            "round_department_id": round_department_id
+            "round_department_id": round_department_id,
         }), 201

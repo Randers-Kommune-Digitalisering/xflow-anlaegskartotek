@@ -38,6 +38,13 @@ const statusActions = {
     confirmation: (name) => `Genoptag ${name}?`,
     success: (name) => `${name} er genoptaget.`,
   },
+  complete: {
+    from: ['active', 'paused'],
+    endpoint: 'complete',
+    confirmation: (name) =>
+      `Afslut ${name}? Det kan ikke fortrydes.`,
+    success: (name) => `${name} er afsluttet.`,
+  }
 }
 const importStatusLabels = {
   pending: 'Afventer behandling',
@@ -136,6 +143,14 @@ function apiErrorMessage(error) {
       'Kun regnskabsår i kladdestatus kan aktiveres.',
     'Completed annual rounds cannot be changed':
       'Afsluttede regnskabsår kan ikke ændres.',
+    'Annual round has no departments':
+      'Regnskabsåret har ingen afdelinger.',
+    'All departments must be completed before the annual round can be completed':
+      'Alle afdelinger skal være færdige, før regnskabsåret kan afsluttes.',
+    'Unmatched XFlow reports must be handled before the annual round can be completed':
+      'Indsendelser uden match skal håndteres, før regnskabsåret kan afsluttes.',
+    'Only active or paused annual rounds can be completed':
+      'Kun aktive regnskabsår eller regnskabsår på pause kan afsluttes.',
   }
   return error instanceof Error
     ? messages[error.message] ?? error.message
@@ -183,10 +198,16 @@ async function saveDates(round) {
 
 async function changeRoundStatus(round, action) {
   const operation = statusActions[action]
+  if (!operation) {
+    return
+  }
 
+  const allowedStatuses = Array.isArray(operation.from)
+    ? operation.from
+    : [operation.from]
+  
   if (
-    !operation
-    || round.status !== operation.from
+    !allowedStatuses.includes(round.status)
     || savingRoundId.value !== null
     || statusChangingRoundId.value !== null
   ) {
@@ -379,6 +400,19 @@ onMounted(loadAnnualRounds)
               @click="changeRoundStatus(round, 'resume')"
             >
               {{ statusChangingRoundId === round.id ? 'Genoptager...' : 'Genoptag' }}
+            </button>
+            <button
+              v-if="['active', 'paused'].includes(round.status)"
+              type="button"
+              class="action-button action-button--secondary"
+              :disabled="savingRoundId !== null || statusChangingRoundId !== null"
+              @click="changeRoundStatus(round, 'complete')"
+            >
+              {{
+                statusChangingRoundId === round.id
+                  ? 'Afslutter …'
+                  : 'Afslut regnskabsår'
+              }}
             </button>
             <button
               v-if="round.status === 'draft'"

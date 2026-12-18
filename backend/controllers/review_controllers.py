@@ -18,6 +18,7 @@ from models import (
     DepartmentStatus,
     ReportedChange,
     RoundDepartment,
+    RoundStatus,
     Submission,
     SubmissionSource,
 )
@@ -26,6 +27,53 @@ from services.excel_service import create_approved_changes_excel
 EXCEL_MIMETYPE = (
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 )
+
+
+def list_reported_change_reviews(
+        annual_round_id: int,
+        change_id: int,
+) -> tuple[Response, int]:
+    """
+    List saved review history for a reported change.
+
+    :param annual_round_id: The ID of the annual round.
+    :param change_id: The ID of the reported change.
+    :return: A tuple containing the response and the HTTP status code.
+    """
+    with get_database_manager().get_session() as session:
+        statement = (
+            select(ReportedChange.id)
+            .join(Submission, ReportedChange.submission_id == Submission.id)
+            .join(
+                RoundDepartment,
+                Submission.round_department_id == RoundDepartment.id,
+            )
+            .where(
+                ReportedChange.id == change_id,
+                RoundDepartment.annual_round_id == annual_round_id,
+            )
+        )
+        if session.scalar(statement) is None:
+            return jsonify({"error": "Reported change not found"}), 404
+
+        reviews = session.scalars(
+            select(ChangeReview)
+            .where(ChangeReview.reported_change_id == change_id)
+            .order_by(ChangeReview.created_at, ChangeReview.id),
+        ).all()
+
+        return jsonify({
+            "reviews": [
+                {
+                    "previous_status": review.previous_status.value,
+                    "new_status": review.new_status.value,
+                    "comment": review.comment,
+                    "previous_values": review.previous_values,
+                    "new_values": review.new_values,
+                    "created_at": review.created_at.isoformat(),
+                } for review in reviews
+            ],
+        }), 200
 
 
 def list_round_changes(
@@ -139,6 +187,15 @@ def create_manual_reported_change(annual_round_id: int) -> tuple[Response, int]:
         return jsonify({"error": str(exc)}), 400
 
     with get_database_manager().get_session() as session:
+        annual_round = session.get(AnnualRound, annual_round_id)
+        if annual_round is None:
+            return jsonify({"error": "Annual round not found"}), 404
+
+        if annual_round.status == RoundStatus.COMPLETED:
+            return jsonify({
+                "error": "Completed annual rounds cannot be changed",
+            }), 409
+
         round_department = session.get(RoundDepartment, round_department_id)
         if (
             round_department is None
@@ -186,6 +243,15 @@ def update_reported_change(
         return jsonify({"error": str(exc)}), 400
 
     with get_database_manager().get_session() as session:
+        annual_round = session.get(AnnualRound, annual_round_id)
+        if annual_round is None:
+            return jsonify({"error": "Annual round not found"}), 404
+
+        if annual_round.status == RoundStatus.COMPLETED:
+            return jsonify({
+                "error": "Completed annual rounds cannot be changed",
+            }), 409
+
         statement = (
             select(ReportedChange, RoundDepartment)
             .join(Submission, ReportedChange.submission_id == Submission.id)
@@ -261,6 +327,15 @@ def review_reported_change(
         return jsonify({"error": "Comment must be a string"}), 400
 
     with get_database_manager().get_session() as session:
+        annual_round = session.get(AnnualRound, annual_round_id)
+        if annual_round is None:
+            return jsonify({"error": "Annual round not found"}), 404
+
+        if annual_round.status == RoundStatus.COMPLETED:
+            return jsonify({
+                "error": "Completed annual rounds cannot be changed",
+            }), 409
+
         statement = (
             select(ReportedChange, RoundDepartment)
             .join(Submission, ReportedChange.submission_id == Submission.id)
@@ -471,50 +546,3 @@ def _submission_contact_values(
         contact_values[field] = cleaned_value
 
     return contact_values
-
-
-def list_reported_change_reviews(
-        annual_round_id: int,
-        change_id: int,
-) -> tuple[Response, int]:
-    """
-    List saved review history for a reported change.
-
-    :param annual_round_id: The ID of the annual round.
-    :param change_id: The ID of the reported change.
-    :return: A tuple containing the response and the HTTP status code.
-    """
-    with get_database_manager().get_session() as session:
-        statement = (
-            select(ReportedChange.id)
-            .join(Submission, ReportedChange.submission_id == Submission.id)
-            .join(
-                RoundDepartment,
-                Submission.round_department_id == RoundDepartment.id,
-            )
-            .where(
-                ReportedChange.id == change_id,
-                RoundDepartment.annual_round_id == annual_round_id,
-            )
-        )
-        if session.scalar(statement) is None:
-            return jsonify({"error": "Reported change not found"}), 404
-
-        reviews = session.scalars(
-            select(ChangeReview)
-            .where(ChangeReview.reported_change_id == change_id)
-            .order_by(ChangeReview.created_at, ChangeReview.id),
-        ).all()
-
-        return jsonify({
-            "reviews": [
-                {
-                    "previous_status": review.previous_status.value,
-                    "new_status": review.new_status.value,
-                    "comment": review.comment,
-                    "previous_values": review.previous_values,
-                    "new_values": review.new_values,
-                    "created_at": review.created_at.isoformat(),
-                } for review in reviews
-            ],
-        }), 200

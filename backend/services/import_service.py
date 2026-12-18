@@ -71,7 +71,7 @@ def import_asset_register(
         )
 
     # Read and validate Excel before modifying database.
-    assets = read_excel(file_path)
+    assets = _read_excel(file_path)
 
     if not assets:
         raise ValueError(
@@ -440,20 +440,20 @@ def _synchronize_contacts(
         else:
             name = email.split("@")[0]
 
-        contact = get_or_create_contact_person(
+        contact = _get_or_create_contact_person(
             session=session,
             name=name,
             email=email,
         )
 
-        link_contact_to_department(
+        _link_contact_to_department(
             session=session,
             contact=contact,
             department=department,
         )
 
 
-def get_or_create_contact_person(
+def _get_or_create_contact_person(
     session: Session,
     name: str,
     email: str,
@@ -489,7 +489,7 @@ def get_or_create_contact_person(
     return contact
 
 
-def link_contact_to_department(
+def _link_contact_to_department(
     session: Session,
     contact: ContactPerson,
     department: Department,
@@ -523,7 +523,7 @@ def link_contact_to_department(
 # ============================================================
 # EXCEL READING
 # ============================================================
-def read_excel(file_path: str) -> list[dict]:
+def _read_excel(file_path: str) -> list[dict]:
     """Read and validate the Excel file.
 
     :param file_path: Path to the Excel file.
