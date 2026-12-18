@@ -10,6 +10,7 @@ from flask import (
     Response,
 )
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from models import (
     AnnualRound,
@@ -54,7 +55,9 @@ def list_annual_rounds() -> tuple[Response, int]:
     """Return annual rounds for the application."""
     with get_database_manager().get_session() as session:
         rounds = session.scalars(
-            select(AnnualRound).order_by(AnnualRound.fiscal_year.desc()),
+            select(AnnualRound)
+            .options(selectinload(AnnualRound.active_import))
+            .order_by(AnnualRound.fiscal_year.desc()),
         ).all()
 
         return jsonify({
@@ -74,6 +77,15 @@ def list_annual_rounds() -> tuple[Response, int]:
                         else None
                     ),
                     "status": annual_round.status.value,
+                    "active_import": (
+                        {
+                            "id": annual_round.active_import.id,
+                            "filename": annual_round.active_import.filename,
+                            "status": annual_round.active_import.status.value,
+                        }
+                        if annual_round.active_import
+                        else None
+                    ),
                 }
                 for annual_round in rounds
             ],

@@ -1,140 +1,87 @@
-<script setup>
-import { onMounted, ref } from 'vue'
-
-const annualRounds = ref([])
-const loading = ref(true)
-const errorMessage = ref('')
-const statusLabels = {
-  draft: 'Kladde',
-  active: 'Aktiv',
-  completed: 'Afsluttet'
-}
-const selectedRound = ref(null)
-const imports = ref([])
-const activeImportId = ref(null)
-const importsLoading = ref(false)
-const importsError = ref('')
-
-const importStatusLabels = {
-  pending: 'Afventer',
-  completed: 'Færdig',
-  failed: 'Fejlet'
-}
-
-async function loadImports(round) {
-  selectedRound.value = round
-  imports.value = []
-  activeImportId.value = null
-  importsLoading.value = true
-  importsError.value = ''
-
-  try {
-    const response = await fetch(
-      `/api/annual-rounds/${round.id}/imports`,
-    )
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`)
-    }
-
-    const result = await response.json()
-    imports.value = result.imports
-    activeImportId.value = result.active_import_id
-  } catch (error) {
-    console.error('Kunne ikke hente imports: ', error)
-    importsError.value = 'Kunne ikke hente imports for dette regnskabsår.'
-  } finally {
-    importsLoading.value = false
-  }
-}
-
-async function loadAnnualRounds() {
-  try {
-    const response = await fetch('/api/annual-rounds')
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`)
-    }
-
-    const result = await response.json()
-    annualRounds.value = result.annual_rounds
-  } catch (error) {
-    console.error('Kunne ikke hente regnskabsår:', error)
-    errorMessage.value = 'Kunne ikke hente regnskabsår. Kontrollér at backend kører.'
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(loadAnnualRounds)
-</script>
-
 <template>
-  <main>
-    <h1>Regnskabsår</h1>
+  <div class="app-shell">
+    <header>
+      <span class="randers-logo" aria-hidden="true" />
+      <h1>Anlægskartotek</h1>
 
-    <p v-if="loading">Henter regnskabsår …</p>
-    <p v-else-if="errorMessage">{{ errorMessage }}</p>
-    <p v-else-if="annualRounds.length === 0">Der er ingen regnskabsår endnu.</p>
+      <nav class="app-navigation" aria-label="Hovedmenu">
+        <RouterLink class="app-navigation__link" to="/">Regnskabsår</RouterLink>
+      </nav>
+    </header>
 
-    <table v-else>
-      <thead>
-        <tr>
-          <th>År</th>
-          <th>Regnskabsår</th>
-          <th>Startdato</th>
-          <th>Frist</th>
-          <th>Status</th>
-          <th>Handling</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="round in annualRounds" :key="round.id">
-          <td>{{ round.fiscal_year }}</td>
-          <td>{{ round.name }}</td>
-          <td>{{ round.start_date || '—' }}</td>
-          <td>{{ round.deadline || '—' }}</td>
-          <td>{{ statusLabels[round.status] ?? round.status }}</td>
-          <td>
-            <button
-              :disabled="importsLoading"
-              @click="loadImports(round)"
-            >
-              Vis imports
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    <section v-if="selectedRound">
-      <h2>Imports - {{ selectedRound.name }}</h2>
-
-      <p v-if="importsLoading">Henter imports...</p>
-      <p v-else-if="importsError">{{ importsError }}</p>
-      <p v-else-if="imports.length === 0">Der er ingen imports for dette regnskabsår.</p>
-
-      <table v-else>
-        <thead>
-          <tr>
-            <th>Fil</th>
-            <th>Status</th>
-            <th>Importerede rækker</th>
-            <th>Umatchede rækker</th>
-            <th>Aktiv import</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="assetImport in imports" :key="assetImport.id">
-            <td>{{ assetImport.filename }}</td>
-            <td>
-              {{ importStatusLabels[assetImport.status] ?? assetImport.status }}
-            </td>
-            <td>{{ assetImport.imported_rows }} / {{ assetImport.total_rows }}</td>
-            <td>{{ assetImport.unmatched_rows }}</td>
-            <td>{{ assetImport.id === activeImportId ? 'Ja' : '-' }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-  </main>
+    <RouterView />
+  </div>
 </template>
+
+<style scoped>
+.app-shell > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-4) max(16px, calc((100% - 1440px) / 2));
+  background: var(--randers-color-primary);
+}
+
+.randers-logo {
+  flex: none;
+  width: 20rem;
+  height: 4.5rem;
+  background-image: url("https://www.randers.dk/static/logo.svg");
+  background-position: 1.5rem 0.5rem;
+  background-size: 85%;
+  background-repeat: no-repeat;
+  filter: brightness(0) saturate(100%) invert(20%) sepia(9%) saturate(7487%) hue-rotate(200deg) brightness(94%) contrast(95%);
+}
+
+.app-shell > header h1 {
+  margin: 0;
+  color: var(--color-surface);
+  font-size: var(--font-size-2xl);
+  white-space: nowrap;
+}
+
+.app-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.app-navigation__link {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2-25) var(--space-3-25);
+  border-radius: var(--radius-control);
+  color: #e6eff6;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.app-navigation__link:hover {
+  background: rgb(255 255 255 / 12%);
+  color: var(--color-surface);
+}
+
+.app-navigation__link.router-link-active {
+  background: var(--color-surface);
+  color: var(--randers-color-primary);
+}
+
+.app-navigation__link:focus-visible {
+  outline: 2px solid var(--color-surface);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .app-shell > header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+}
+</style>

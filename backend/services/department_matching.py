@@ -15,20 +15,50 @@ def department_choices(
     if report is None:
         raise ValueError("Report not found")
 
+    departments = department_choices_for_round(
+        session=session,
+        annual_round_id=report.annual_round_id,
+    )
+    return mark_suggested_departments(
+        departments=departments,
+        submitted_name=report.institution_name,
+    )
+
+
+def department_choices_for_round(
+        session: Session,
+        annual_round_id: int,
+) -> list[dict]:
+    """Return all departments available in an annual round."""
     rows = session.execute(
         select(RoundDepartment.id, Department.profit_center_text)
         .join(Department, RoundDepartment.department_id == Department.id)
-        .where(RoundDepartment.annual_round_id == report.annual_round_id)
+        .where(RoundDepartment.annual_round_id == annual_round_id)
         .order_by(Department.profit_center_text),
     ).all()
-
-    submitted_name = " ".join(report.institution_name.split()).casefold()
 
     return [
         {
             "round_department_id": round_department_id,
             "name": name,
-            "suggested": " ".join(name.split()).casefold() == submitted_name,
         }
         for round_department_id, name in rows
+    ]
+
+
+def mark_suggested_departments(
+        departments: list[dict],
+        submitted_name: str,
+) -> list[dict]:
+    """Mark a department whose normalized name exactly matches the submission."""
+    normalized_name = " ".join(submitted_name.split()).casefold()
+    return [
+        {
+            **department,
+            "suggested": (
+                " ".join(department["name"].split()).casefold()
+                == normalized_name
+            ),
+        }
+        for department in departments
     ]
