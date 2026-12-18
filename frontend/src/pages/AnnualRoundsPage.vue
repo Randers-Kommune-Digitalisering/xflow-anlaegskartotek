@@ -322,7 +322,7 @@ onMounted(loadAnnualRounds)
       Der er ingen regnskabsår endnu.
     </p>
 
-    <template v-else>
+    <template v-if="!loading && annualRounds.length > 0">
       <p v-if="message" role="status">{{ message }}</p>
       <table>
       <thead>
