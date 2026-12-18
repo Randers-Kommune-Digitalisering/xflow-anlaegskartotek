@@ -100,23 +100,10 @@ def create_approved_changes_excel(
             contact_name=contact_name,
             contact_phone=contact_phone,
         )
-        voucher_number = (change.voucher_number or "").strip()
-        if voucher_number:
-            change_key = (
-                round_department_id,
-                row["category"],
-                row["change_type"],
-                row["description"],
-                voucher_number,
-                row["change_date"],
-                row["amount"],
-                row["year"],
-                row["remarks"],
-            )
-            if change_key in seen_change_keys:
-                continue
-
-            seen_change_keys.add(change_key)
+        change_key = (change.id,)
+        if change_key in seen_change_keys:
+            continue
+        seen_change_keys.add(change_key)
 
         rows.append(row)
 
