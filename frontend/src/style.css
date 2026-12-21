@@ -101,16 +101,17 @@ main {
 }
 
 h1 {
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--space-3);
   color: var(--randers-color-primary);
   font-size: var(--font-size-3xl);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 h2 {
   margin: 0 0 var(--space-4);
   color: var(--randers-color-primary);
   font-size: var(--font-size-2xl);
+  font-weight: 700;
 }
 
 section {
@@ -349,12 +350,12 @@ p[role="alert"] {
 }
 
 .review-table td.review-table__actions {
-  min-width: 380px;
+  min-width: 440px;
   vertical-align: middle;
 }
 
 .review-table__action-group {
-  gap: var(--space-1-5);
+  flex-wrap: nowrap;
 }
 
 .review-table__action-group .action-button {

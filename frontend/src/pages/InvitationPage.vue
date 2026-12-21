@@ -13,6 +13,15 @@ const sendMessage = ref('')
 const sendResults = ref([])
 
 const departments = computed(() => overview.value?.departments ?? [])
+const departmentsMissingInvites = computed(
+  () => departments.value.filter((department) => department.status === 'ready'),
+)
+const departmentsAlreadySent = computed(
+  () => departments.value.filter((department) => department.status === 'already_sent'),
+)
+const departmentsWithoutContacts = computed(
+  () => departments.value.filter((department) => department.status === 'no_contacts'),
+)
 const previewDepartments = computed(
   () => departments.value.filter((department) => department.status !== 'no_contacts'),
 )
@@ -41,7 +50,7 @@ async function apiRequest(url, options = {}) {
 function blockerLabel(blocker) {
   return {
     'Annual round is not active':
-      'Regnskabsåret er en kladde. Aktivér det fra forsiden først.',
+      'Regnskabsåret er afsluttet eller en kladde. Aktivér det fra forsiden "Regnskabsår" først.',
     'Annual round start date not set':
       'Der mangler en startdato for regnskabsåret.',
     'Annual round deadline not set': 'Der mangler en frist for regnskabsåret.',
@@ -54,7 +63,7 @@ function blockerLabel(blocker) {
 
 function departmentStatusLabel(status) {
   if (status === 'ready' && !overview.value?.ready) {
-    return 'Afventer forudsætninger'
+    return 'Afventer klargørelse'
   }
 
   return {
@@ -205,13 +214,22 @@ watch(
 <template>
   <section class="invitation-page">
     <header class="invitation-page__heading">
+      <div v-if="overview.blockers.length" class="invitation-blockers" role="alert">
+        <strong>Udsendelsen er ikke klar:</strong>
+        <ul>
+          <li v-for="blocker in overview.blockers" :key="blocker">
+            {{ blockerLabel(blocker) }}
+          </li>
+        </ul>
+      </div>
       <div>
         <h2>Automatisk mailudsendelse</h2>
         <p>
           Invitationer sendes til aktive kontaktpersoner i afdelinger,
-          der er valgt til XFlow. Allerede afsendte invitationer springes over.
+          der er valgt til mailudsendelse med formular. Allerede afsendte invitationer springes over.
         </p>
       </div>
+
       <button
         class="action-button action-button--primary"
         type="button"
@@ -229,61 +247,13 @@ watch(
     <template v-if="overview">
       <div class="invitation-summary">
         <div class="card card--muted">
-          <strong>{{ overview.department_count }}</strong>
-          <span>Afdelinger med modtagere, der mangler invitation</span>
+          <strong>Afdelinger med modtagere, der mangler invitation</strong>
+          <span>{{ overview.department_count }}</span>
         </div>
         <div class="card card--muted">
-          <strong>{{ overview.recipient_count }}</strong>
-          <span>Modtagere uden tidligere sendt invitation</span>
+          <strong>Modtagere uden tidligere sendt invitation</strong>
+          <span>{{ overview.recipient_count }}</span>
         </div>
-      </div>
-
-      <div v-if="overview.blockers.length" class="invitation-blockers" role="alert">
-        <strong>Udsendelse er ikke klar:</strong>
-        <ul>
-          <li v-for="blocker in overview.blockers" :key="blocker">
-            {{ blockerLabel(blocker) }}
-          </li>
-        </ul>
-      </div>
-
-      <h3>Afdelinger valgt til XFlow</h3>
-      <p v-if="departments.length === 0">
-        Ingen afdelinger er valgt til XFlow.
-      </p>
-      <div v-else class="invitation-department-list">
-        <article
-          v-for="department in departments"
-          :key="department.round_department_id"
-          class="invitation-department card"
-        >
-          <div class="invitation-department__heading">
-            <strong>{{ department.name }}</strong>
-            <span
-              class="status-badge"
-              :class="{
-                'status-badge--approved': department.status === 'ready',
-                'status-badge--pending': department.status !== 'ready',
-              }"
-            >
-              {{ departmentStatusLabel(department.status) }}
-            </span>
-          </div>
-          <ul v-if="department.recipients.length">
-            <li
-              v-for="recipient in department.recipients"
-              :key="recipient.email"
-            >
-              {{ recipient.name }} — {{ recipient.email }}
-            </li>
-          </ul>
-          <p v-else-if="department.status === 'no_contacts'">
-            Ingen aktive kontaktpersoner registreret.
-          </p>
-          <p v-else>
-            Alle aktive kontaktpersoner har allerede fået invitationen.
-          </p>
-        </article>
       </div>
 
       <section class="invitation-preview">
@@ -328,6 +298,94 @@ watch(
       </section>
     </template>
 
+    <h3 v-if="departmentsMissingInvites.length">
+        Afdelinger med kontaktpersoner, der mangler invitation
+    </h3>
+      <p v-if="departments.length === 0">
+        Ingen afdelinger er valgt til automatisk udsendelse.
+      </p>
+      <p v-else-if="departmentsMissingInvites.length === 0">
+        Ingen kontaktpersoner mangler invitation.
+      </p>
+      <div v-else class="invitation-department-list">
+        <article
+          v-for="department in departmentsMissingInvites"
+          :key="department.round_department_id"
+          class="invitation-department card"
+        >
+          <div class="invitation-department__heading">
+            <strong>{{ department.name }}</strong>
+            <span
+              class="status-badge"
+              :class="overview.ready
+              ? 'status-badge--approved'
+              : 'status-badge--pending'"
+            >
+              {{ departmentStatusLabel(department.status) }}
+            </span>
+          </div>
+          <ul>
+            <li
+              v-for="recipient in department.recipients"
+              :key="recipient.email"
+            >
+              {{ recipient.name }} - {{ recipient.email }}
+            </li>
+          </ul>
+          <p v-if="department.already_sent > 0">
+            Invitation allerede sendt til {{ department.already_sent }}
+            {{ department.already_sent === 1 ? 'kontaktperson' : 'kontaktpersoner' }}
+          </p>
+        </article>
+      </div>
+      
+      <h3 v-if="departmentsAlreadySent.length">
+        Afdelinger, hvor alle aktive kontaktpersoner har fået invitation
+      </h3>
+      <div
+        v-if="departmentsAlreadySent.length"
+        class="invitation-department-list"
+      >
+        <article
+          v-for="department in departmentsAlreadySent"
+          :key="department.round_department_id"
+          class="invitation-department card"
+        >
+          <div class="invitation-department__heading">
+            <strong>{{ department.name }}</strong>
+            <span class="status-badge status-badge--approved">
+              Allerede sendt
+            </span>
+          </div>
+          <ul>
+            <li
+              v-for="contact in department.sent_contacts"
+              :key="contact.email"
+            >
+              {{ contact.name }} — {{ contact.email }}
+            </li>
+          </ul>
+        </article>
+      </div>
+
+      <h3 v-if="departmentsWithoutContacts.length">
+        Afdelinger uden aktive kontaktpersoner
+      </h3>
+      <div
+        v-if="departmentsWithoutContacts.length"
+        class="invitation-department-list"
+      >
+        <article
+          v-for="department in departmentsWithoutContacts"
+          :key="department.round_department_id"
+          class="invitation-department card"
+        >
+          <strong>{{ department.name }}</strong>
+          <p>Ingen aktive kontaktpersoner registreret</p>
+        </article>
+      </div>
+    </section>
+
     <section v-if="sendResults.length" class="invitation-results">
       <h3>Resultat af seneste udsendelse</h3>
       <ul>
@@ -343,7 +401,6 @@ watch(
         </li>
       </ul>
     </section>
-  </section>
 </template>
 
 <style scoped>
@@ -381,7 +438,8 @@ watch(
 
 .invitation-summary strong {
   color: var(--randers-color-primary);
-  font-size: 24px;
+  font-size: 18px;
+  font-weight: 650;
 }
 
 .invitation-summary span,
@@ -390,12 +448,12 @@ watch(
 }
 
 .invitation-blockers {
-  margin-bottom: var(--space-5);
   padding: var(--space-3-5) var(--space-4);
   border: 1px solid var(--color-error-border);
   border-radius: var(--radius-lg);
   background: var(--color-error-surface);
   color: #7d2424;
+  flex: 0 0 100%;
 }
 
 .invitation-blockers ul,
@@ -406,12 +464,16 @@ watch(
 
 .invitation-department-list {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: var(--space-2-5);
   margin: var(--space-3) 0 var(--space-6);
 }
 
 .invitation-department {
   padding: var(--space-3-5) var(--space-4);
+  background: var(--color-info-surface);
+  
 }
 
 .invitation-department__heading {
@@ -430,6 +492,10 @@ watch(
 
 .invitation-department p {
   margin: var(--space-2-5) 0 0;
+}
+
+.invitation-department .status-badge--approved {
+  border: 1px solid var(--color-success-border);
 }
 
 .invitation-preview,
@@ -454,5 +520,11 @@ watch(
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+}
+
+.invitation-department .status-badge--pending {
+  background: var(--color-warning-surface);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning-border);
 }
 </style>

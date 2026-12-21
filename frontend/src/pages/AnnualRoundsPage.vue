@@ -284,13 +284,14 @@ onMounted(loadAnnualRounds)
 
 <template>
   <main>
-    <h1>Regnskabsår</h1>
+    <h1>Opret regnskabsår</h1>
     <form class="annual-round-form" @submit.prevent="createAnnualRound">
-      <label for="new-fiscal-year">Regnskabår, der skal oprettes</label>
       <input
         id="new-fiscal-year"
+        placeholder="Regnskabsår, fx 2026"
         v-model="newFiscalYear"
         type="number"
+        min="2025"
         step="1"
         required
       >
@@ -298,11 +299,8 @@ onMounted(loadAnnualRounds)
         {{ creatingRound ? 'Opretter...' : 'Opret' }}
       </button>
     </form>
-    <p>
-      Her vises de regnskabsår, der allerede findes i systemet.
-    </p>
 
-    <h2>Arbejdsgang</h2>
+    <h1>Arbejdsgang</h1>
     <ol>
       <li>Angiv startdato og frist, og vælg <strong>Gem datoer</strong>.</li>
       <li>
@@ -316,6 +314,7 @@ onMounted(loadAnnualRounds)
       </li>
     </ol>
 
+    <h1>Eksisterende regnskabsår</h1>
     <p v-if="loading">Henter regnskabsår …</p>
     <p v-else-if="errorMessage" role="alert">{{ errorMessage }}</p>
     <p v-else-if="annualRounds.length === 0">
@@ -327,19 +326,18 @@ onMounted(loadAnnualRounds)
       <table>
       <thead>
         <tr>
-          <th>År</th>
           <th>Regnskabsår</th>
           <th>Startdato</th>
           <th>Frist</th>
-          <th>Anlægskartotek</th>
+          <th>Import</th>
           <th>Status</th>
           <th>Handling</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="round in annualRounds" :key="round.id">
-          <td>{{ round.fiscal_year }}</td>
-          <td>{{ round.name }}</td>
+          <td class="annual-round-status">
+            {{ round.name }}</td>
           <td>
             <input
               v-model="dateForms[round.id].start_date"
@@ -363,7 +361,6 @@ onMounted(loadAnnualRounds)
             >
           </td>
           <td class="annual-round-import">
-            <p>{{ activeImportLabel(round) }}</p>
             <button
               type="button"
               class="action-button action-button--secondary"
@@ -372,7 +369,9 @@ onMounted(loadAnnualRounds)
               Administrér import
             </button>
           </td>
-          <td>{{ statusLabels[round.status] ?? round.status }}</td>
+          <td class="annual-round-status">
+            {{ statusLabels[round.status] ?? round.status }}
+          </td>
           <td class="annual-round-actions">
             <button
               type="button"
@@ -470,8 +469,14 @@ onMounted(loadAnnualRounds)
   color: var(--color-text);
 }
 
+.annual-round-name,
+.annual-round-status {
+  white-space: nowrap;
+}
+
 .annual-round-import {
-  min-width: 220px;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .annual-round-import p {

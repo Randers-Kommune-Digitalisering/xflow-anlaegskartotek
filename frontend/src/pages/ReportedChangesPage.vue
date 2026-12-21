@@ -484,6 +484,7 @@ watch(
   flex-wrap: wrap;
   gap: var(--space-4);
   padding: var(--space-4-5);
+  margin-bottom: var(--space-3);
 }
 
 .reported-changes-export h3 {
@@ -495,5 +496,11 @@ watch(
 .reported-changes-export p {
   margin: var(--space-1-5) 0 0;
   color: var(--color-muted);
+}
+
+.review-table td.review-table__actions {
+  width: 1%;
+  min-width: 0;
+  vertical-align: nowrap;
 }
 </style>
