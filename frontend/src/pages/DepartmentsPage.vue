@@ -100,6 +100,8 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
 
 <template>
   <section>
+    <p v-if="departmentMessage" role="status">{{ departmentMessage }}</p>
+    <p v-if="departmentError" role="alert">{{ departmentError }}</p>
     <h2>Afdelinger</h2>
     <dl v-if="departmentOverview" class="department-overview">
       <div class="department-overview__card card department-overview__card--total">
@@ -199,9 +201,6 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
         </tr>
       </tbody>
     </table>
-
-    <p v-if="departmentMessage" role="status">{{ departmentMessage }}</p>
-    <p v-if="departmentError" role="alert">{{ departmentError }}</p>
   </section>
 </template>
 

@@ -357,6 +357,13 @@ def preview_xflow_invitations(
                     if target.contacts
                     else "no_contacts"
                 ),
+                "sent_contacts": [
+                    {
+                        "name": contact.name,
+                        "email": contact.email.strip().lower(),
+                    }
+                    for contact in target.contacts
+                ] if target.contacts and not target.recipients else [],
             }
             for target in targets
         ]
