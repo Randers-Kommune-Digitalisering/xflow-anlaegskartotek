@@ -76,10 +76,10 @@ def set_logging_configuration(debug: bool = False) -> None:
         datefmt="%d-%m-%Y %H:%M:%S",
     )
 
-    disable_endpoint_logs(("/metrics", "/healthz"))
+    _disable_endpoint_logs(("/metrics", "/healthz"))
 
 
-def disable_endpoint_logs(disabled_endpoints: tuple) -> None:
+def _disable_endpoint_logs(disabled_endpoints: tuple) -> None:
     """
     Disable Werkzeug request logging for selected endpoints.
 
@@ -87,14 +87,19 @@ def disable_endpoint_logs(disabled_endpoints: tuple) -> None:
     """
     parent_log_request = serving.WSGIRequestHandler.log_request
 
-    def log_request(self, *args, **kwargs):
+    def _log_request(
+            self: serving.WSGIRequestHandler,
+            *args: object,
+            **kwargs: object,
+    ) -> None:
+        """Log the request unless it matches a disabled endpoint."""
         if not any(
             re.match(f"{endpoint}$", self.path)
             for endpoint in disabled_endpoints
         ):
             parent_log_request(self, *args, **kwargs)
 
-    serving.WSGIRequestHandler.log_request = log_request
+    serving.WSGIRequestHandler.log_request = _log_request
 
 
 def count_error(error: Exception) -> None:

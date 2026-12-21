@@ -84,6 +84,7 @@ def list_asset_imports(annual_round_id: int) -> tuple[Response, int]:
 
         return jsonify({
             "active_import_id": annual_round.active_import_id,
+            "round_status": annual_round.status.value,
             "imports": [
                 {
                     "id": asset_import.id,

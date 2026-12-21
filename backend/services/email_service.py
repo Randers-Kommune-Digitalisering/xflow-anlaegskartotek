@@ -27,9 +27,7 @@ class AssetEmailService:
     """Service for sending annual asset register emails."""
 
     def __init__(self) -> None:
-        self.email_sender = EmailSender(
-            smtp_server=current_app.config["SMTP_SERVER"],
-        )
+        self.email_sender: EmailSender | None = None
 
     @staticmethod
     def _format_danish_date(date_value: date, include_year: bool = True) -> str:
@@ -147,9 +145,9 @@ class AssetEmailService:
         :deadline: The deadline for submitting the asset information.
         :assets: The list of asset objects to be included in the email.
         """
-        deadline_text = self._format_danish_date(deadline=deadline)
+        deadline_text = self._format_danish_date(date_value=deadline)
         deadline_short = self._format_danish_date(
-            deadline=deadline,
+            date_value=deadline,
             include_year=False,
         )
 
@@ -202,8 +200,8 @@ class AssetEmailService:
         regnskab {fiscal_year}, skal vi have ajourføringsoplysninger retur på formularen
         <b><u>senest {deadline_text}</u></b>.<br><br>
 
-        Du kan tilgå indberetningen via følgende link:<br>
-        <a href="{escape(config['XFLOW_URL'])}">Åbn XFlow-indberetning</a><br><br>
+        Du kan tilgå formularen via følgende link:<br>
+        <a href="{escape(config['XFLOW_URL'])}">Åbn XFlow-formular</a><br><br>
 
         Alle beløb på formularen skal angives
         <b>eksklusive moms</b>.<br><br>
@@ -295,7 +293,7 @@ class AssetEmailService:
         ">
             Beskyttelse af dine personlige oplysninger er vigtig for os.<br>
             På https://www.rander.dk/databeskyttelse kan du læse om, hvordan
-            Randers Kommune behandler dine personoplysninger. 
+            Randers Kommune behandler dine personoplysninger.
         </span>
 
         </p>
@@ -331,6 +329,11 @@ class AssetEmailService:
             deadline=deadline,
             assets=assets,
         )
+
+        if self.email_sender is None:
+            self.email_sender = EmailSender(
+                smtp_server=current_app.config["SMTP_SERVER"],
+            )
 
         self.email_sender.send_email(
             recipients=[recipient],

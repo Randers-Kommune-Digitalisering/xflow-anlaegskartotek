@@ -9,6 +9,7 @@ from flask.testing import FlaskClient
 from app.models import AnnualRound, RoundStatus
 from app.routes.xflow_routes import api
 
+
 class FakeScalarResult:
     def __init__(self, rounds: list[AnnualRound]) -> None:
         self.rounds = rounds
@@ -22,6 +23,7 @@ class FakeSession:
         self.rounds = rounds
 
     def __enter__(self) -> FakeSession:
+        """Enter the runtime context related to this object."""
         return self
 
     def __exit__(
@@ -30,6 +32,7 @@ class FakeSession:
             exc_value: BaseException | None,
             traceback: TracebackType | None,
     ) -> None:
+        """Exit the runtime context related to this object."""
         return None
 
     def scalars(self, statement: object) -> FakeScalarResult:
@@ -49,6 +52,7 @@ def make_client(rounds: list[AnnualRound]) -> FlaskClient:
     app.register_blueprint(api)
     app.extensions["database_manager"] = FakeDatabaseManager(rounds)
     return app.test_client()
+
 
 def test_list_annual_rounds_returns_empty_list_when_none_exist() -> None:
     response = make_client([]).get("/api/annual-rounds")

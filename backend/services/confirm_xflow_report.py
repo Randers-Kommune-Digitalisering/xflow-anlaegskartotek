@@ -95,10 +95,12 @@ def confirm_xflow_report(
         raise ValueError("Report has already been confirmed")
 
     round_department = session.execute(
-        select(RoundDepartment).where(
+        select(RoundDepartment)
+        .where(
             RoundDepartment.id == round_department_id,
             RoundDepartment.annual_round_id == report.annual_round_id,
-        ),
+        )
+        .with_for_update(),
     ).scalar_one_or_none()
 
     if round_department is None:
@@ -113,6 +115,8 @@ def confirm_xflow_report(
         status=SubmissionStatus.RECEIVED,
         xflow_reference=f"incoming:{report.id}",
         received_at=report.received_at,
+        contact_name=report.contact_name,
+        contact_phone=report.contact_phone,
         reported_changes=changes,
     )
 
@@ -122,8 +126,7 @@ def confirm_xflow_report(
     report.round_department_id = round_department.id
     report.submission_id = submission.id
 
-    if round_department.status != DepartmentStatus.COMPLETED:
-        round_department.status = DepartmentStatus.ANSWERED
+    round_department.status = DepartmentStatus.ANSWERED
 
     round_department.answered_at = datetime.datetime.now(
         datetime.timezone.utc,

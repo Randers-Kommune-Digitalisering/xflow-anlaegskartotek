@@ -20,6 +20,7 @@ from models import (
     ImportedAsset,
     ImportStatus,
     RoundDepartment,
+    RoundStatus,
 )
 
 
@@ -63,6 +64,8 @@ def import_asset_register(
     annual_round = session.get(
         AnnualRound,
         annual_round_id,
+        with_for_update=True,
+        populate_existing=True,
     )
 
     if not annual_round:
@@ -70,8 +73,11 @@ def import_asset_register(
             f"Annual round {annual_round_id} does not exist.",
         )
 
+    if annual_round.status == RoundStatus.COMPLETED:
+        raise ValueError("Completed annual rounds cannot be changed")
+
     # Read and validate Excel before modifying database.
-    assets = read_excel(file_path)
+    assets = _read_excel(file_path)
 
     if not assets:
         raise ValueError(
@@ -226,12 +232,17 @@ def activate_asset_import(
     annual_round = session.get(
         AnnualRound,
         annual_round_id,
+        with_for_update=True,
+        populate_existing=True,
     )
 
     if not annual_round:
         raise ValueError(
             f"Annual round {annual_round_id} does not exist.",
         )
+
+    if annual_round.status == RoundStatus.COMPLETED:
+        raise ValueError("Completed annual rounds cannot be changed")
 
     asset_import = session.execute(
         select(AssetImport).where(
@@ -440,20 +451,20 @@ def _synchronize_contacts(
         else:
             name = email.split("@")[0]
 
-        contact = get_or_create_contact_person(
+        contact = _get_or_create_contact_person(
             session=session,
             name=name,
             email=email,
         )
 
-        link_contact_to_department(
+        _link_contact_to_department(
             session=session,
             contact=contact,
             department=department,
         )
 
 
-def get_or_create_contact_person(
+def _get_or_create_contact_person(
     session: Session,
     name: str,
     email: str,
@@ -489,7 +500,7 @@ def get_or_create_contact_person(
     return contact
 
 
-def link_contact_to_department(
+def _link_contact_to_department(
     session: Session,
     contact: ContactPerson,
     department: Department,
@@ -523,7 +534,7 @@ def link_contact_to_department(
 # ============================================================
 # EXCEL READING
 # ============================================================
-def read_excel(file_path: str) -> list[dict]:
+def _read_excel(file_path: str) -> list[dict]:
     """Read and validate the Excel file.
 
     :param file_path: Path to the Excel file.
