@@ -2,7 +2,7 @@
   <div class="app-shell">
     <header>
       <span class="randers-logo" aria-hidden="true" />
-      <h1>Anlægskartotek</h1>
+      <h1>Vedligeholdelse af anlægskartoteket</h1>
 
       <nav class="app-navigation" aria-label="Hovedmenu">
         <RouterLink class="app-navigation__link" to="/">Regnskabsår</RouterLink>
@@ -15,7 +15,8 @@
 
 <style scoped>
 .app-shell > header {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   justify-content: space-between;
   gap: var(--space-6);
@@ -24,6 +25,7 @@
 }
 
 .randers-logo {
+  justify-self: start;
   flex: none;
   width: 20rem;
   height: 4.5rem;
@@ -36,6 +38,7 @@
 
 .app-shell > header h1 {
   margin: 0;
+  justify-self: center;
   color: var(--color-surface);
   font-size: var(--font-size-2xl);
   white-space: nowrap;
@@ -43,6 +46,7 @@
 
 .app-navigation {
   display: flex;
+  justify-self: end;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1-5);

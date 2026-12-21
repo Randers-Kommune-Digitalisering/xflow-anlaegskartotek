@@ -237,7 +237,13 @@ watch(() => route.params.roundId, loadImports, { immediate: true })
         </p>
       </div>
     </details>
-
+    <aside
+      v-if="roundStatus === 'completed'"
+      class="completed-round-notice"
+      role="status"
+    >
+      Afsluttede regnskabsår kan ikke ændres.
+    </aside>
     <form class="upload-form" @submit.prevent="uploadSelectedFile">
       <label class="file-picker">
         <input
@@ -261,7 +267,6 @@ watch(() => route.params.roundId, loadImports, { immediate: true })
       </button>
     </form>
 
-    <p v-if="roundStatus === 'completed'">Afsluttede regnskabsår kan ikke ændres.</p>
     <p v-if="activationMessage" role="status">{{ activationMessage }}</p>
     <p v-if="activationError" role="alert">{{ activationError }}</p>
     <p v-if="uploadMessage" role="status">{{ uploadMessage }}</p>
@@ -415,5 +420,14 @@ watch(() => route.params.roundId, loadImports, { immediate: true })
   color: var(--color-heading);
   font-size: var(--font-size-xl);
   font-weight: 600;
+}
+
+.completed-round-notice {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3-5) var(--space-4);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-surface);
+  color: var(--color-warning-dark);
 }
 </style>

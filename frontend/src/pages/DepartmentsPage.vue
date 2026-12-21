@@ -157,7 +157,7 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
               <div
                 v-for="contact in roundDepartment.contacts"
                 :key="contact.email"
-                class="department-contact"
+                class="department-contact card card--muted"
               >
                 <strong>{{ contact.name }}</strong>
                 <a :href="`mailto:${contact.email}`">
@@ -266,13 +266,17 @@ watch(() => route.params.roundId, loadRoundDepartments, { immediate: true })
 }
 
 .department-contact-list {
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
 }
 
 .department-contact {
   display: grid;
   gap: 2px;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
 }
 
 .department-contact strong {

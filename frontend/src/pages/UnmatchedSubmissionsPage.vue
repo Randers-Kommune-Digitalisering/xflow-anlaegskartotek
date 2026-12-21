@@ -112,17 +112,21 @@ watch(
 <template>
   <section class="unmatched-submissions-page">
     <h2>Indsendelser uden match</h2>
+    <p 
+      v-if="!loading && !errorMessage && reports.length === 0"
+      class="unmatched-empty-state"
+      role="status"
+    >
+      Der er ingen indsendelser uden match for dette regnskabsår.
+    </p>
     <p>
       Vælg den afdeling, som hver indsendelse hører til. Når du tilknytter en
-      indsendelse, bliver den sendt videre til afdelingens gennemgang.
+      indsendelse til en afdeling, bliver den sendt videre til afdelingens gennemgang.
     </p>
 
     <p v-if="loading">Henter indsendelser …</p>
     <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
     <p v-if="successMessage" role="status">{{ successMessage }}</p>
-    <p v-if="!loading && !errorMessage && reports.length === 0">
-      Der er ingen indsendelser uden match for dette regnskabsår.
-    </p>
 
     <div v-else-if="reports.length" class="unmatched-submission-list">
       <article
@@ -226,5 +230,14 @@ watch(
   color: var(--color-success);
   font-size: var(--font-size-sm);
   font-weight: 600;
+}
+
+.unmatched-empty-state {
+  margin: var(--space-4) 0;
+  padding: var(--space-3-5) var(--space-4);
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-success-surface);
+  color: var(--color-success);
 }
 </style>
